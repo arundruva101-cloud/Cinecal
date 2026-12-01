@@ -266,7 +266,23 @@ html.splash-lock,html.splash-lock body{overflow:hidden}
 @media(max-width:560px){
   .mb{align-items:center}
   .drop{align-self:center}
-}</style></head><body>
+}/* Send-for-approval quick animation */
+#sendOv{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,6,10,.72);z-index:40}
+#sendOv.open{display:flex;animation:sendFade .18s ease-out}
+#sendOv .sendCard{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 34px;border-radius:20px;background:var(--s);border:1px solid var(--line);min-width:210px;animation:sendPop .22s ease-out}
+#sendOv .sendIcon{position:relative;width:56px;height:56px}
+#sendOv .sendSpin{position:absolute;inset:0;border-radius:50%;border:4px solid var(--line);border-top-color:var(--a);animation:sendRot .6s linear infinite}
+#sendOv .sendTick{position:absolute;inset:0;border-radius:50%;background:var(--ok);display:grid;place-items:center;opacity:0;transform:scale(.4)}
+#sendOv .sendTick svg{width:30px;height:30px;stroke:#06140d;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30}
+#sendOv.done .sendSpin{display:none}
+#sendOv.done .sendTick{opacity:1;transform:scale(1);transition:transform .28s cubic-bezier(.2,1.6,.4,1),opacity .15s}
+#sendOv.done .sendTick svg{stroke-dashoffset:0;transition:stroke-dashoffset .3s ease-out .12s}
+#sendOv .sendTxt{font-weight:700;font-size:15px;color:var(--t)}
+@keyframes sendRot{to{transform:rotate(360deg)}}
+@keyframes sendFade{from{opacity:0}to{opacity:1}}
+@keyframes sendPop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){#sendOv .sendSpin{animation-duration:1.2s}#sendOv.open,#sendOv .sendCard{animation:none}}
+</style></head><body>
 <div id="splash" role="status" aria-live="polite" aria-label="Loading">
   <div class="glow"></div>
   <div class="stack">
@@ -315,6 +331,7 @@ setTimeout(()=>CineLoader.done(),12000);
   </section>
 </div>
  
+<div id="sendOv" aria-live="polite"><div class="sendCard"><div class="sendIcon"><div class="sendSpin"></div><div class="sendTick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div><div class="sendTxt" id="sendTxt">Sending…</div></div></div>
 <div class="ov" id="ov"><div class="modal" role="dialog" aria-modal="true"><h3 id="mt"></h3><p class="hint" id="mh"></p>
 <div class="mb"><div class="drop" id="drop" tabindex="0" role="button">Add poster</div><div class="f">
 <div><label for="nm">Movie title</label><input type="text" id="nm" maxlength="80"></div>
@@ -486,10 +503,25 @@ $("#drop").onclick=()=>$("#file").click();$("#file").onchange=e=>{readP(e.target
 $("#save").onclick=async()=>{
  const m={title:$("#nm").value.trim(),date:$("#dt").value,genre:getSelectedGenres()};
   if(!m.title)return $("#err").textContent="Enter a movie title.";if(!m.date)return $("#err").textContent="Choose a release date.";
-  const b=$("#save");b.disabled=true;
+  const b=$("#save");
+  if(!pass){
+    // Visitor: send in the background, show a short animation (about 1.4s), then close.
+    b.disabled=true;
+    const so=$("#sendOv"),st=$("#sendTxt");
+    st.textContent="Sending…";so.classList.remove("done");so.classList.add("open");closeM();
+    const req=api("submitMovie",m,poster).then(()=>null,e=>e);
+    setTimeout(()=>{st.textContent="Sent!";so.classList.add("done")},650);
+    setTimeout(async()=>{
+      so.classList.remove("open","done");b.disabled=false;
+      const err=await req;
+      if(err){$("#ov").classList.add("open");$("#err").textContent=msg(err)+" Please try again."}
+      else{toast("Sent for approval. Thank you!");refresh()}
+    },1400);
+    return;
+  }
+  b.disabled=true;
   try{
-    if(!pass){await api("submitMovie",m,poster);toast("Sent for approval. Thank you!")}
-    else if(editId){await api("adminUpdate",pass,editId,m,poster);toast("Movie updated")}
+    if(editId){await api("adminUpdate",pass,editId,m,poster);toast("Movie updated")}
     else{await api("adminAdd",pass,m,poster);toast("Movie added")}
     if(pass){const d=parse(m.date);view=new Date(d.getFullYear(),d.getMonth(),1)}
     closeM();refresh();
