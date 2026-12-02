@@ -39,7 +39,7 @@ export default {
 
     if (url.pathname === "/api/movies" && request.method === "GET") {
       const { results } = await env.DB.prepare(
-        "SELECT id,title,date,genre,poster FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
+        "SELECT id,title,date,genre,poster,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
       ).all();
       return json({ data: results });
     }
@@ -202,11 +202,46 @@ async function dispatch(action, args, env, ctx, origin) {
       return saved;
     }
 
+    // Anyone can press "I'm excited" once per device. Press again to undo.
+    // Later, when login exists, pass the user id instead of the device id.
+    case "toggleExcited": {
+      const movieId = String(args[0] || "");
+      const voter = String(args[1] || "");
+
+      if (!/^[a-zA-Z0-9-]{8,64}$/.test(voter)) throw new Error("Invalid voter");
+
+      const movie = await env.DB.prepare(
+        "SELECT id FROM movies WHERE id=? AND status='approved'"
+      ).bind(movieId).first();
+
+      if (!movie) throw new Error("Movie not found");
+
+      const existing = await env.DB.prepare(
+        "SELECT 1 AS x FROM excited WHERE movie_id=? AND voter=?"
+      ).bind(movieId, voter).first();
+
+      if (existing) {
+        await env.DB.prepare(
+          "DELETE FROM excited WHERE movie_id=? AND voter=?"
+        ).bind(movieId, voter).run();
+      } else {
+        await env.DB.prepare(
+          "INSERT INTO excited (movie_id,voter,created) VALUES (?,?,?)"
+        ).bind(movieId, voter, new Date().toISOString()).run();
+      }
+
+      const total = await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM excited WHERE movie_id=?"
+      ).bind(movieId).first();
+
+      return { excited: !existing, count: total?.n || 0 };
+    }
+
     case "adminList": {
       checkAdmin(args[0], env);
 
       const { results } = await env.DB.prepare(
-        "SELECT id,title,date,genre,poster,status,created FROM movies ORDER BY created DESC"
+        "SELECT id,title,date,genre,poster,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited FROM movies ORDER BY created DESC"
       ).all();
 
       return results;
@@ -240,6 +275,7 @@ async function dispatch(action, args, env, ctx, origin) {
       if (!row) throw new Error("Movie not found");
 
       await env.DB.prepare("DELETE FROM movies WHERE id=?").bind(args[1]).run();
+      await env.DB.prepare("DELETE FROM excited WHERE movie_id=?").bind(args[1]).run();
 
       if (row.poster) {
         console.log("Removed movie '" + row.title + "'. Delete this Drive file manually, ID: " + row.poster);
