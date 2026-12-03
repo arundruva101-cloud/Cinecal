@@ -458,9 +458,9 @@ setTimeout(()=>CineLoader.done(),12000);
 <div class="ov" id="ov"><div class="modal" role="dialog" aria-modal="true"><h3 id="mt"></h3><p class="hint" id="mh"></p>
 <div class="mb"><div class="drop" id="drop" tabindex="0" role="button">Add poster</div><div class="f">
 <div><label for="nm">Movie title</label><input type="text" id="nm" maxlength="80"></div>
-<div><label for="dt">Release date</label><input type="date" id="dt"></div>
+<div><label for="dt" id="dtLabel">Release date</label><input type="date" id="dt"></div>
 <div class="genre-field" id="genreField">
-  <label for="gn">Genre</label>
+  <label for="gn" id="gnLabel">Genre</label>
   <div class="genre-control">
     <div class="genre-tags" id="genreTags"></div>
     <input type="text" id="gn" placeholder="Select or search genres..." autocomplete="off">
@@ -527,7 +527,7 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");cl
 const msg=e=>(e&&e.message||String(e)).replace(/^Error:\s*/,"");
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function pe(m){if(m.poster){const i=el("img","poster");i.src=purl(m.poster);i.alt=m.title+" poster";return i}return el("div","poster",(m.title[0]||"?").toUpperCase())}
-const fmt=s=>{const d=parse(s);return DW[d.getDay()]+", "+MO[d.getMonth()].slice(0,3)+" "+d.getDate()+", "+d.getFullYear()};
+const fmt=s=>{if(String(s).startsWith("1900-01-01"))return "Release date unknown";const d=parse(s);return DW[d.getDay()]+", "+MO[d.getMonth()].slice(0,3)+" "+d.getDate()+", "+d.getFullYear()};
 function ago(iso){const s=Math.max(0,Math.round((Date.now()-new Date(iso))/1000));if(s<60)return"just now";const m=Math.floor(s/60);if(m<60)return m+(m===1?" minute":" minutes")+" ago";const h=Math.floor(m/60);if(h<24)return h+(h===1?" hour":" hours")+" ago";const d=Math.floor(h/24);return d+(d===1?" day":" days")+" ago"}
 function sentAt(iso){return new Date(iso).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
 function cd(s){const t=new Date();t.setHours(0,0,0,0);const n=Math.round((parse(s)-t)/864e5);return n<0?["Released",0]:n===0?["Out today",1]:n===1?["Tomorrow",1]:["In "+n+" days",n<=7]}
@@ -535,8 +535,8 @@ function cd(s){const t=new Date();t.setHours(0,0,0,0);const n=Math.round((parse(
 const VID_KEY="cinecal_voter",EXC_KEY="cinecal_excited";
 let memVoter=null;
 function getVoter(){
-  try{let v=localStorage.getItem(VID_KEY);if(!v){v=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9-]/g,"");localStorage.setItem(VID_KEY,v)}return v}
-  catch(e){return memVoter||(memVoter=Date.now()+"-"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2))}
+  try{let v=localStorage.getItem(VID_KEY);if(v&&!/^[a-zA-Z0-9-]{8,64}$/.test(v))v=null;if(!v){v=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9-]/g,"");localStorage.setItem(VID_KEY,v)}return v}
+  catch(e){return memVoter||(memVoter=(Date.now()+"-"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9-]/g,"").slice(0,60))}
 }
 let myExc=new Set();try{myExc=new Set(JSON.parse(localStorage.getItem(EXC_KEY)||"[]"))}catch(e){}
 function saveExc(){try{localStorage.setItem(EXC_KEY,JSON.stringify([...myExc]))}catch(e){}}
@@ -657,11 +657,11 @@ function openM(m,date,mode){
   modalMode=(!m&&mode==="review")?"review":"movie";const rv=modalMode==="review";
   editId=m?m.id:null;oldPoster=m?m.poster:null;
   $("#mt").textContent=m?"Edit movie":rv?"Add a movie review":pass?"Add movie":"Suggest a movie";
-  $("#mh").textContent=rv?(pass?"Add a movie that has already released, with your rating. It is published right away.":"Add a movie that has already released and share your rating. The admin checks it before it appears."):pass?"Movies you add are published right away.":"The admin reviews every suggestion before it appears.";
+  $("#mh").textContent=rv?(pass?"Poster, title and rating are enough. Everything else is optional. It is published right away.":"Poster, title and rating are enough. Everything else is optional. The admin checks it before it appears."):pass?"Movies you add are published right away.":"The admin reviews every suggestion before it appears.";
   $("#save").textContent=m?"Save changes":rv?(pass?"Add review":"Send for approval"):pass?"Add movie":"Send for approval";
   $("#nm").value=m?m.title:"";$("#dt").value=m?m.date:rv?"":date||iso(new Date());$("#dt").max=rv?iso(new Date()):"";
   setSelectedGenres(m&&m.genre||"");$("#err").textContent="";$("#del").hidden=!m;
-  $("#nrBox").hidden=!rv;
+  $("#nrBox").hidden=!rv;$("#dtLabel").textContent=rv?"Release date (optional)":"Release date";$("#gnLabel").textContent=rv?"Genre (optional)":"Genre";
   if(rv){nrScore=0;buildNr();$("#nrText").value="";try{$("#nrName").value=localStorage.getItem(NAME_KEY)||""}catch(e){$("#nrName").value=""}}
   setP(null,m?purl(m.poster):null);$("#ov").classList.add("open");setTimeout(()=>$("#nm").focus(),30)}
 const closeM=()=>$("#ov").classList.remove("open");
@@ -699,10 +699,12 @@ $("#drop").onclick=()=>$("#file").click();$("#file").onchange=e=>{readP(e.target
 $("#save").onclick=async()=>{
   const m={title:$("#nm").value.trim(),date:$("#dt").value,genre:getSelectedGenres()};
   if(!m.title)return $("#err").textContent="Enter a movie title.";
-  if(!m.date)return $("#err").textContent="Choose a release date.";
   const rv=modalMode==="review"&&!editId,b=$("#save");
+  if(!m.date&&!rv)return $("#err").textContent="Choose a release date.";
   let rvScore=0,rvText="",rvName="";
   if(rv){
+    if(!poster)return $("#err").textContent="Add a poster for the movie.";
+    if(!m.date)m.date="1900-01-01";
     if(m.date>iso(new Date()))return $("#err").textContent="Choose a date that has already passed. For upcoming movies, use Suggest on the calendar.";
     if(!nrScore)return $("#err").textContent="Pick a rating from 1 to 10.";
     rvScore=nrScore;rvText=$("#nrText").value.trim();rvName=$("#nrName").value.trim();
@@ -973,7 +975,7 @@ function renderReviews(){
   const byNew=(a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title);
   const shelves=[
     shelf("All movies",[...all].sort((a,b)=>a.title.localeCompare(b.title))),
-    shelf("Newest releases",[...all].sort(byNew).slice(0,15)),
+    shelf("Newest releases",[...all].filter(m=>m.date>"1900-01-01").sort(byNew).slice(0,15)),
     shelf("Top rated",all.filter(m=>m.votes>0).sort((a,b)=>b.avg-a.avg||b.votes-a.votes).slice(0,15))
   ];
   const g={};
