@@ -38,9 +38,17 @@ export default {
     }
 
     if (url.pathname === "/api/movies" && request.method === "GET") {
-      const { results } = await env.DB.prepare(
-        "SELECT id,title,date,genre,poster,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
-      ).all();
+      let results;
+      try {
+        ({ results } = await env.DB.prepare(
+          "SELECT id,title,date,genre,poster,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
+        ).all());
+      } catch (e) {
+        // ratings table not created yet: keep the app working without ratings
+        ({ results } = await env.DB.prepare(
+          "SELECT id,title,date,genre,poster,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
+        ).all());
+      }
       return json({ data: results });
     }
 
@@ -62,6 +70,37 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
+
+const RATING_COLS =
+  "(SELECT ROUND(AVG(r.score),1) FROM ratings r WHERE r.movie_id=movies.id) AS avg," +
+  "(SELECT COUNT(*) FROM ratings r WHERE r.movie_id=movies.id) AS votes";
+
+const VOTER_RE = /^[a-zA-Z0-9-]{8,64}$/;
+
+// Average, vote count, this voter's own rating, and the latest written reviews.
+async function reviewData(movieId, voter, env) {
+  const stats = await env.DB.prepare(
+    "SELECT ROUND(AVG(score),1) AS avg, COUNT(*) AS votes FROM ratings WHERE movie_id=?"
+  ).bind(movieId).first();
+
+  const { results } = await env.DB.prepare(
+    "SELECT rowid AS rid, score, comment, name, created FROM ratings WHERE movie_id=? AND comment<>'' ORDER BY created DESC LIMIT 50"
+  ).bind(movieId).all();
+
+  let mine = null;
+  if (VOTER_RE.test(voter)) {
+    mine = await env.DB.prepare(
+      "SELECT score, comment, name FROM ratings WHERE movie_id=? AND voter=?"
+    ).bind(movieId, voter).first();
+  }
+
+  return { avg: stats?.avg ?? null, votes: stats?.votes || 0, mine: mine || null, list: results };
+}
+
+// Released = release date is today or earlier (+14h slack so every timezone works).
+function releasedLimit() {
+  return new Date(Date.now() + 14 * 3600 * 1000).toISOString().slice(0, 10);
+}
 
 function json(value, status = 200) {
   return new Response(JSON.stringify(value), {
@@ -237,12 +276,58 @@ async function dispatch(action, args, env, ctx, origin) {
       return { excited: !existing, count: total?.n || 0 };
     }
 
+    // Read ratings + written reviews for one released movie.
+    case "getReviews": {
+      const movieId = String(args[0] || "");
+      const movie = await env.DB.prepare(
+        "SELECT id FROM movies WHERE id=? AND status='approved'"
+      ).bind(movieId).first();
+      if (!movie) throw new Error("Movie not found");
+      return reviewData(movieId, String(args[1] || ""), env);
+    }
+
+    // One rating (1-10) per device per movie. Rating again updates it.
+    case "rateMovie": {
+      const movieId = String(args[0] || "");
+      const voter = String(args[1] || "");
+      const score = Math.round(Number(args[2]));
+      const comment = String(args[3] || "").trim().slice(0, 400);
+      const name = String(args[4] || "").trim().slice(0, 30);
+
+      if (!VOTER_RE.test(voter)) throw new Error("Invalid voter");
+      if (!(score >= 1 && score <= 10)) throw new Error("Rating must be between 1 and 10");
+
+      const movie = await env.DB.prepare(
+        "SELECT id FROM movies WHERE id=? AND status='approved' AND date<=?"
+      ).bind(movieId, releasedLimit()).first();
+      if (!movie) throw new Error("This movie can't be rated yet");
+
+      await env.DB.prepare(
+        "INSERT INTO ratings (movie_id,voter,score,comment,name,created) VALUES (?,?,?,?,?,?) " +
+        "ON CONFLICT(movie_id,voter) DO UPDATE SET score=excluded.score, comment=excluded.comment, name=excluded.name, created=excluded.created"
+      ).bind(movieId, voter, score, comment, name, new Date().toISOString()).run();
+
+      return reviewData(movieId, voter, env);
+    }
+
+    // Admin only: remove an inappropriate review.
+    case "adminDeleteReview": {
+      checkAdmin(args[0], env);
+      await env.DB.prepare(
+        "DELETE FROM ratings WHERE rowid=? AND movie_id=?"
+      ).bind(Number(args[1]), String(args[2] || "")).run();
+      return true;
+    }
+
     case "adminList": {
       checkAdmin(args[0], env);
 
       const { results } = await env.DB.prepare(
-        "SELECT id,title,date,genre,poster,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited FROM movies ORDER BY created DESC"
-      ).all();
+        "SELECT id,title,date,genre,poster,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies ORDER BY created DESC"
+      ).all()
+        .catch(() => env.DB.prepare(
+          "SELECT id,title,date,genre,poster,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies ORDER BY created DESC"
+        ).all());
 
       return results;
     }
@@ -276,6 +361,7 @@ async function dispatch(action, args, env, ctx, origin) {
 
       await env.DB.prepare("DELETE FROM movies WHERE id=?").bind(args[1]).run();
       await env.DB.prepare("DELETE FROM excited WHERE movie_id=?").bind(args[1]).run();
+      await env.DB.prepare("DELETE FROM ratings WHERE movie_id=?").bind(args[1]).run().catch(() => {});
 
       if (row.poster) {
         console.log("Removed movie '" + row.title + "'. Delete this Drive file manually, ID: " + row.poster);
