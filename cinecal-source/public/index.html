@@ -484,7 +484,7 @@ setTimeout(()=>CineLoader.done(),12000);
 <div class="date-ov" id="revOv" aria-hidden="true">
   <section class="date-modal rev-modal" role="dialog" aria-modal="true" aria-labelledby="rvTitle">
     <div class="date-modal-head"><div><h2 id="rvTitle"></h2><p id="rvSub"></p></div>
-      <div class="date-modal-actions"><button class="btn" id="rvClose" aria-label="Close">✕</button></div></div>
+      <div class="date-modal-actions"><button class="btn" id="rvEdit" hidden>Edit movie</button><button class="btn" id="rvClose" aria-label="Close">✕</button></div></div>
     <div class="rv-body">
       <div class="rv-poster" id="rvPoster"></div>
       <div class="rv-main">
@@ -565,8 +565,8 @@ function render(){
   if(!pending.length){pb.append(el("div","empty","No suggestions waiting."))}
   pending.forEach(m=>{const c=el("div","card"),i=el("div");i.append(el("b",null,m.title),el("div","meta",fmt(m.date)+(m.genre?", "+m.genre:"")));
     if(m.created){const w=el("div","meta sent-at","Suggested "+ago(m.created)+" · "+sentAt(m.created));if(Date.now()-new Date(m.created)>864e5)w.style.color="var(--a)";i.append(w)}
-    const r=el("div","row"),a=el("button","btn p sm","Approve"),x=el("button","btn sm","Reject");
-    a.onclick=()=>act("approve",m.id,"Approved");x.onclick=()=>act("remove",m.id,"Rejected");r.append(a,x);i.append(r);c.append(pe(m),i);pb.append(c)});
+    const r=el("div","row"),a=el("button","btn p sm","Approve"),x=el("button","btn sm","Reject"),ed=el("button","btn sm","Edit");ed.onclick=()=>openM(m);
+    a.onclick=()=>act("approve",m.id,"Approved");x.onclick=()=>act("remove",m.id,"Rejected");r.append(a,ed,x);i.append(r);c.append(pe(m),i);pb.append(c)});
   const lb=$("#list");lb.replaceChildren();const today=iso(new Date());
   const up=movies.filter(m=>m.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
   if(!up.length){const e=el("div","empty");e.append(el("strong",null,"Nothing scheduled"),document.createTextNode(pass?"Add a movie or approve a suggestion.":"Suggest a movie and it will appear once approved."));lb.append(e)}
@@ -659,7 +659,7 @@ function openM(m,date,mode){
   $("#mt").textContent=m?"Edit movie":rv?"Add a movie review":pass?"Add movie":"Suggest a movie";
   $("#mh").textContent=rv?(pass?"Poster, title and rating are enough. Everything else is optional. It is published right away.":"Poster, title and rating are enough. Everything else is optional. The admin checks it before it appears."):pass?"Movies you add are published right away.":"The admin reviews every suggestion before it appears.";
   $("#save").textContent=m?"Save changes":rv?(pass?"Add review":"Send for approval"):pass?"Add movie":"Send for approval";
-  $("#nm").value=m?m.title:"";$("#dt").value=m?m.date:rv?"":date||iso(new Date());$("#dt").max=rv?iso(new Date()):"";
+  $("#nm").value=m?m.title:"";$("#dt").value=m?(m.date.startsWith("1900-01-01")?"":m.date):rv?"":date||iso(new Date());$("#dt").max=rv?iso(new Date()):"";
   setSelectedGenres(m&&m.genre||"");$("#err").textContent="";$("#del").hidden=!m;
   $("#nrBox").hidden=!rv;{const dl=$("#dtLabel");if(dl)dl.textContent=rv?"Release date (optional)":"Release date"}{const gl=$("#gnLabel")||document.querySelector("#gpField label");if(gl)gl.textContent=rv?"Genre (optional)":"Genre"}
   if(rv){nrScore=0;buildNr();$("#nrText").value="";try{$("#nrName").value=localStorage.getItem(NAME_KEY)||""}catch(e){$("#nrName").value=""}}
@@ -700,6 +700,7 @@ $("#save").onclick=async()=>{
   const m={title:$("#nm").value.trim(),date:$("#dt").value,genre:getSelectedGenres()};
   if(!m.title)return $("#err").textContent="Enter a movie title.";
   const rv=modalMode==="review"&&!editId,b=$("#save");
+  if(!m.date&&editId)m.date="1900-01-01";
   if(!m.date&&!rv)return $("#err").textContent="Choose a release date.";
   let rvScore=0,rvText="",rvName="";
   if(rv){
@@ -1006,8 +1007,13 @@ function paintList(list){
     const c=el("div","rv-item"),top=el("div","rv-top");
     top.append(el("span","rv-score","★ "+r.score+"/10"),el("b",null,r.name||"Movie fan"),el("span","meta",ago(r.created)));
     c.append(top,el("p","rv-text",r.comment));
-    if(pass){const d=el("button","btn sm","Delete review");d.type="button";
-      d.onclick=async()=>{try{await api("adminDeleteReview",pass,r.rid,revId);toast("Review deleted");await refresh();openReview(revId)}catch(e){toast(msg(e))}};c.append(d)}
+    if(pass){
+      const row=el("div","row"),en=el("button","btn sm","Edit name"),d=el("button","btn sm","Delete review");en.type=d.type="button";
+      en.onclick=async()=>{const v=prompt("Reviewer name (leave empty to show Movie fan)",r.name||"");if(v===null)return;
+        try{await api("adminEditReviewName",pass,r.rid,revId,v.trim().slice(0,30));toast("Name updated");const id=revId;await refresh();openReview(id)}catch(e){toast(msg(e))}};
+      d.onclick=async()=>{try{await api("adminDeleteReview",pass,r.rid,revId);toast("Review deleted");await refresh();openReview(revId)}catch(e){toast(msg(e))}};
+      row.append(en,d);c.append(row);
+    }
     box.append(c);
   });
 }
@@ -1028,6 +1034,7 @@ async function openReview(id){
   try{$("#rvName").value=localStorage.getItem(NAME_KEY)||""}catch(e){$("#rvName").value=""}
   $("#rvSend").textContent=myRated[id]?"Update my rating":"Submit rating";
   $("#rvList").replaceChildren(el("div","empty","Loading…"));
+  $("#rvEdit").hidden=!pass;
   const ov=$("#revOv");ov.classList.add("open");ov.setAttribute("aria-hidden","false");
   try{
     const r=await api("getReviews",id,getVoter());
@@ -1038,6 +1045,7 @@ async function openReview(id){
 }
 function closeReview(){const ov=$("#revOv");ov.classList.remove("open");ov.setAttribute("aria-hidden","true");revId=null}
 $("#rvClose").onclick=closeReview;
+$("#rvEdit").onclick=()=>{const m=movies.find(x=>x.id===revId);if(!m)return;closeReview();openM(m)};
 $("#revOv").addEventListener("click",e=>{if(e.target.id==="revOv")closeReview()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeReview()});
 $("#rvSend").onclick=async()=>{
