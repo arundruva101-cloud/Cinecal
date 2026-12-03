@@ -2,11 +2,6 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    if (url.pathname === "/api" || url.pathname === "/api/movies") {
-      try { await ensureSchema(env); }
-      catch (error) { return json({ ok: false, error: "Database setup failed" }, 500); }
-    }
-
     if (url.pathname.startsWith("/poster/") && request.method === "GET") {
       const id = decodeURIComponent(url.pathname.slice(8));
 
@@ -43,9 +38,17 @@ export default {
     }
 
     if (url.pathname === "/api/movies" && request.method === "GET") {
-      const { results } = await env.DB.prepare(
-        "SELECT id,title,date,genre,poster,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,(SELECT ROUND(AVG(rating),1) FROM reviews r WHERE r.movie_id=movies.id) AS avg,(SELECT COUNT(*) FROM reviews r WHERE r.movie_id=movies.id) AS rcount FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
-      ).all();
+      let results;
+      try {
+        ({ results } = await env.DB.prepare(
+          "SELECT id,title,date,genre,poster,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
+        ).all());
+      } catch (e) {
+        // ratings table not created yet: keep the app working without ratings
+        ({ results } = await env.DB.prepare(
+          "SELECT id,title,date,genre,poster,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
+        ).all());
+      }
       return json({ data: results });
     }
 
@@ -68,6 +71,37 @@ export default {
   }
 };
 
+const RATING_COLS =
+  "(SELECT ROUND(AVG(r.score),1) FROM ratings r WHERE r.movie_id=movies.id) AS avg," +
+  "(SELECT COUNT(*) FROM ratings r WHERE r.movie_id=movies.id) AS votes";
+
+const VOTER_RE = /^[a-zA-Z0-9-]{8,64}$/;
+
+// Average, vote count, this voter's own rating, and the latest written reviews.
+async function reviewData(movieId, voter, env) {
+  const stats = await env.DB.prepare(
+    "SELECT ROUND(AVG(score),1) AS avg, COUNT(*) AS votes FROM ratings WHERE movie_id=?"
+  ).bind(movieId).first();
+
+  const { results } = await env.DB.prepare(
+    "SELECT rowid AS rid, score, comment, name, created FROM ratings WHERE movie_id=? AND comment<>'' ORDER BY created DESC LIMIT 50"
+  ).bind(movieId).all();
+
+  let mine = null;
+  if (VOTER_RE.test(voter)) {
+    mine = await env.DB.prepare(
+      "SELECT score, comment, name FROM ratings WHERE movie_id=? AND voter=?"
+    ).bind(movieId, voter).first();
+  }
+
+  return { avg: stats?.avg ?? null, votes: stats?.votes || 0, mine: mine || null, list: results };
+}
+
+// Released = release date is today or earlier (+14h slack so every timezone works).
+function releasedLimit() {
+  return new Date(Date.now() + 14 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
 function json(value, status = 200) {
   return new Response(JSON.stringify(value), {
     status,
@@ -82,67 +116,6 @@ function checkAdmin(pass, env) {
   if (!env.ADMIN_PASSCODE || pass !== env.ADMIN_PASSCODE) {
     throw new Error("Wrong passcode");
   }
-}
-
-// Creates the reviews table automatically the first time the Worker runs.
-let schemaPromise = null;
-function ensureSchema(env) {
-  if (!schemaPromise) {
-    schemaPromise = env.DB.batch([
-      env.DB.prepare(
-        "CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, movie_id TEXT NOT NULL, voter TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', rating INTEGER NOT NULL, comment TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, updated TEXT NOT NULL)"
-      ),
-      env.DB.prepare(
-        "CREATE UNIQUE INDEX IF NOT EXISTS reviews_movie_voter ON reviews (movie_id, voter)"
-      )
-    ]).catch(error => {
-      schemaPromise = null;
-      throw error;
-    });
-  }
-  return schemaPromise;
-}
-
-function cleanVoter(value) {
-  const voter = String(value || "");
-  if (!/^[a-zA-Z0-9-]{8,64}$/.test(voter)) throw new Error("Invalid voter");
-  return voter;
-}
-
-function cleanReview(review) {
-  const rating = Number(review?.rating);
-  if (!Number.isInteger(rating) || rating < 1 || rating > 10) {
-    throw new Error("Choose a rating from 1 to 10");
-  }
-  return {
-    rating,
-    name: String(review?.name || "").trim().slice(0, 30),
-    comment: String(review?.comment || "").trim().slice(0, 600)
-  };
-}
-
-// Latest possible "today" anywhere on Earth (UTC+14), so nobody is blocked by timezone.
-function releasedCutoff() {
-  return new Date(Date.now() + 14 * 3600 * 1000).toISOString().slice(0, 10);
-}
-
-// One review per device per movie. Sending again updates the old one.
-async function saveReview(movieId, voter, review, env) {
-  const now = new Date().toISOString();
-  await env.DB.prepare(
-    "INSERT INTO reviews (id,movie_id,voter,name,rating,comment,created,updated) VALUES (?,?,?,?,?,?,?,?) " +
-    "ON CONFLICT(movie_id,voter) DO UPDATE SET name=excluded.name,rating=excluded.rating,comment=excluded.comment,updated=excluded.updated"
-  ).bind(
-    crypto.randomUUID(), movieId, voter,
-    review.name, review.rating, review.comment, now, now
-  ).run();
-}
-
-async function reviewStats(movieId, env) {
-  const s = await env.DB.prepare(
-    "SELECT ROUND(AVG(rating),1) AS avg, COUNT(*) AS n FROM reviews WHERE movie_id=?"
-  ).bind(movieId).first();
-  return { avg: s?.n ? s.avg : null, count: s?.n || 0 };
 }
 
 function cleanMovie(movie) {
@@ -214,10 +187,10 @@ async function addMovie(movie, posterData, status, by, env) {
     new Date().toISOString()
   ).run();
 
-  return id;
+  return true;
 }
 
-async function notifyTelegram(movie, hasPoster, origin, env, review) {
+async function notifyTelegram(movie, hasPoster, origin, env, extra) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {
     console.error("Telegram settings are missing!");
     return;
@@ -225,13 +198,13 @@ async function notifyTelegram(movie, hasPoster, origin, env, review) {
 
   try {
     const message =
-      "\u{1F3AC} New Movie Suggestion\n\n" +
+      (extra ? "\u{2B50} New Review of a Released Movie\n\n" : "\u{1F3AC} New Movie Suggestion\n\n") +
       "Title: " + movie.title + "\n" +
       "Release Date: " + movie.date + "\n" +
       (movie.genre ? "Genre: " + movie.genre + "\n" : "") +
       "Poster: " + (hasPoster ? "Yes" : "No") +
-      (review ? "\nRating: " + review.rating + "/10" + (review.comment ? "\nReview: " + review.comment.slice(0, 200) : "") : "") +
-      "\n\nOpen: " + origin;
+      (extra ? "\n" + extra : "") +
+      "\n\nReview: " + origin;
 
     const response = await fetch(
       "https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage",
@@ -264,21 +237,66 @@ async function dispatch(action, args, env, ctx, origin) {
       }
 
       const suggested = cleanMovie(args[0]);
+      const saved = await addMovie(args[0], args[1], "pending", "visitor", env);
+      ctx.waitUntil(notifyTelegram(suggested, !!args[1], origin, env));
+      return saved;
+    }
 
-      // Optional review sent together with the movie: args[2] = review, args[3] = device id.
-      let review = null, voter = null;
-      if (args[2]) {
-        review = cleanReview(args[2]);
-        voter = cleanVoter(args[3]);
-        if (suggested.date > releasedCutoff()) {
-          throw new Error("Reviews are only for released movies");
-        }
+    // Visitors (or admin) add an already-released movie together with their first review.
+    // Visitor entries wait for approval; admin entries are published right away.
+    case "submitReview": {
+      const adminPass = String(args[6] || "");
+      const isAdmin = adminPass !== "";
+      if (isAdmin) checkAdmin(adminPass, env);
+
+      let voter = String(args[2] || "");
+      if (!VOTER_RE.test(voter)) voter = crypto.randomUUID();
+      const score = Math.round(Number(args[3]));
+      const comment = String(args[4] || "").trim().slice(0, 400);
+      const name = String(args[5] || "").trim().slice(0, 30);
+
+      if (!(score >= 1 && score <= 10)) throw new Error("Rating must be between 1 and 10");
+      if (!args[1]) throw new Error("Add a poster for the movie");
+
+      // Release date is optional: 1900-01-01 means "unknown".
+      const m = cleanMovie({ ...(args[0] || {}), date: args[0]?.date || "1900-01-01" });
+      if (m.date > releasedLimit()) {
+        throw new Error("Only movies that have already released can be added here");
       }
 
-      const newId = await addMovie(args[0], args[1], "pending", "visitor", env);
-      if (review) await saveReview(newId, voter, review, env);
-      ctx.waitUntil(notifyTelegram(suggested, !!args[1], origin, env, review));
-      return true;
+      if (!isAdmin) {
+        const pending = await env.DB.prepare(
+          "SELECT COUNT(*) AS n FROM movies WHERE status='pending'"
+        ).first();
+        if ((pending?.n || 0) >= 200) throw new Error("Too many pending suggestions right now");
+      }
+
+      const dup = await env.DB.prepare(
+        "SELECT id FROM movies WHERE lower(title)=lower(?)"
+      ).bind(m.title).first();
+      if (dup) throw new Error("This movie is already on CineCal or waiting for approval");
+
+      const poster = await savePoster(args[1], env);
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO movies (id,title,date,genre,poster,status,by,created) VALUES (?,?,?,?,?,?,?,?)"
+        ).bind(id, m.title, m.date, m.genre, poster, isAdmin ? "approved" : "pending", isAdmin ? "admin" : "visitor", now),
+        env.DB.prepare(
+          "INSERT INTO ratings (movie_id,voter,score,comment,name,created) VALUES (?,?,?,?,?,?)"
+        ).bind(id, voter, score, comment, name, now)
+      ]);
+
+      if (!isAdmin) {
+        ctx.waitUntil(notifyTelegram(
+          m, !!args[1], origin, env,
+          "Rating: " + score + "/10" + (comment ? "\nComment: " + comment : "")
+        ));
+      }
+
+      return { id };
     }
 
     // Anyone can press "I'm excited" once per device. Press again to undo.
@@ -316,29 +334,65 @@ async function dispatch(action, args, env, ctx, origin) {
       return { excited: !existing, count: total?.n || 0 };
     }
 
+    // Read ratings + written reviews for one released movie.
+    case "getReviews": {
+      const movieId = String(args[0] || "");
+      const movie = await env.DB.prepare(
+        "SELECT id FROM movies WHERE id=? AND status='approved'"
+      ).bind(movieId).first();
+      if (!movie) throw new Error("Movie not found");
+      return reviewData(movieId, String(args[1] || ""), env);
+    }
+
+    // One rating (1-10) per device per movie. Rating again updates it.
+    case "rateMovie": {
+      const movieId = String(args[0] || "");
+      const voter = String(args[1] || "");
+      const score = Math.round(Number(args[2]));
+      const comment = String(args[3] || "").trim().slice(0, 400);
+      const name = String(args[4] || "").trim().slice(0, 30);
+
+      if (!VOTER_RE.test(voter)) throw new Error("Invalid voter");
+      if (!(score >= 1 && score <= 10)) throw new Error("Rating must be between 1 and 10");
+
+      const movie = await env.DB.prepare(
+        "SELECT id FROM movies WHERE id=? AND status='approved' AND date<=?"
+      ).bind(movieId, releasedLimit()).first();
+      if (!movie) throw new Error("This movie can't be rated yet");
+
+      await env.DB.prepare(
+        "INSERT INTO ratings (movie_id,voter,score,comment,name,created) VALUES (?,?,?,?,?,?) " +
+        "ON CONFLICT(movie_id,voter) DO UPDATE SET score=excluded.score, comment=excluded.comment, name=excluded.name, created=excluded.created"
+      ).bind(movieId, voter, score, comment, name, new Date().toISOString()).run();
+
+      return reviewData(movieId, voter, env);
+    }
+
+    // Admin only: remove an inappropriate review.
+    case "adminDeleteReview": {
+      checkAdmin(args[0], env);
+      await env.DB.prepare(
+        "DELETE FROM ratings WHERE rowid=? AND movie_id=?"
+      ).bind(Number(args[1]), String(args[2] || "")).run();
+      return true;
+    }
+
     case "adminList": {
       checkAdmin(args[0], env);
 
       const { results } = await env.DB.prepare(
-        "SELECT id,title,date,genre,poster,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,(SELECT ROUND(AVG(rating),1) FROM reviews r WHERE r.movie_id=movies.id) AS avg,(SELECT COUNT(*) FROM reviews r WHERE r.movie_id=movies.id) AS rcount FROM movies ORDER BY created DESC"
-      ).all();
+        "SELECT id,title,date,genre,poster,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies ORDER BY created DESC"
+      ).all()
+        .catch(() => env.DB.prepare(
+          "SELECT id,title,date,genre,poster,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies ORDER BY created DESC"
+        ).all());
 
       return results;
     }
 
-    case "adminAdd": {
+    case "adminAdd":
       checkAdmin(args[0], env);
-
-      let review = null, voter = null;
-      if (args[3]) {
-        review = cleanReview(args[3]);
-        voter = cleanVoter(args[4]);
-      }
-
-      const newId = await addMovie(args[1], args[2], "approved", "admin", env);
-      if (review) await saveReview(newId, voter, review, env);
-      return true;
-    }
+      return addMovie(args[1], args[2], "approved", "admin", env);
 
     case "approve": {
       checkAdmin(args[0], env);
@@ -365,7 +419,7 @@ async function dispatch(action, args, env, ctx, origin) {
 
       await env.DB.prepare("DELETE FROM movies WHERE id=?").bind(args[1]).run();
       await env.DB.prepare("DELETE FROM excited WHERE movie_id=?").bind(args[1]).run();
-      await env.DB.prepare("DELETE FROM reviews WHERE movie_id=?").bind(args[1]).run();
+      await env.DB.prepare("DELETE FROM ratings WHERE movie_id=?").bind(args[1]).run().catch(() => {});
 
       if (row.poster) {
         console.log("Removed movie '" + row.title + "'. Delete this Drive file manually, ID: " + row.poster);
@@ -399,98 +453,6 @@ async function dispatch(action, args, env, ctx, origin) {
       }
 
       return true;
-    }
-
-    // ===== Reviews & ratings (1 to 10) =====
-    case "getReviews": {
-      const movieId = String(args[0] || "");
-      const voter = String(args[1] || "");
-
-      const movie = await env.DB.prepare(
-        "SELECT id FROM movies WHERE id=? AND status='approved'"
-      ).bind(movieId).first();
-
-      if (!movie) throw new Error("Movie not found");
-
-      const { results } = await env.DB.prepare(
-        "SELECT id,voter,name,rating,comment,created FROM reviews WHERE movie_id=? ORDER BY created DESC LIMIT 100"
-      ).bind(movieId).all();
-
-      const distRows = await env.DB.prepare(
-        "SELECT rating, COUNT(*) AS n FROM reviews WHERE movie_id=? GROUP BY rating"
-      ).bind(movieId).all();
-
-      const dist = Array(10).fill(0);
-      for (const row of distRows.results) {
-        if (row.rating >= 1 && row.rating <= 10) dist[row.rating - 1] = row.n;
-      }
-
-      const mine = /^[a-zA-Z0-9-]{8,64}$/.test(voter)
-        ? await env.DB.prepare(
-            "SELECT rating,name,comment FROM reviews WHERE movie_id=? AND voter=?"
-          ).bind(movieId, voter).first()
-        : null;
-
-      const stats = await reviewStats(movieId, env);
-
-      return {
-        reviews: results.map(r => ({
-          id: r.id,
-          name: r.name,
-          rating: r.rating,
-          comment: r.comment,
-          created: r.created,
-          mine: !!mine && r.voter === voter
-        })),
-        dist,
-        avg: stats.avg,
-        count: stats.count,
-        mine: mine || null
-      };
-    }
-
-    case "submitReview": {
-      const movieId = String(args[0] || "");
-      const voter = cleanVoter(args[1]);
-      const review = cleanReview(args[2]);
-
-      const movie = await env.DB.prepare(
-        "SELECT id,date FROM movies WHERE id=? AND status='approved'"
-      ).bind(movieId).first();
-
-      if (!movie) throw new Error("Movie not found");
-      if (movie.date > releasedCutoff()) {
-        throw new Error("This movie has not been released yet");
-      }
-
-      await saveReview(movieId, voter, review, env);
-      return reviewStats(movieId, env);
-    }
-
-    // A visitor deletes their own review.
-    case "deleteMyReview": {
-      const movieId = String(args[0] || "");
-      const voter = cleanVoter(args[1]);
-
-      await env.DB.prepare(
-        "DELETE FROM reviews WHERE movie_id=? AND voter=?"
-      ).bind(movieId, voter).run();
-
-      return reviewStats(movieId, env);
-    }
-
-    // Admin removes any review (spam, abuse).
-    case "adminRemoveReview": {
-      checkAdmin(args[0], env);
-
-      const row = await env.DB.prepare(
-        "SELECT movie_id FROM reviews WHERE id=?"
-      ).bind(args[1]).first();
-
-      if (!row) throw new Error("Review not found");
-
-      await env.DB.prepare("DELETE FROM reviews WHERE id=?").bind(args[1]).run();
-      return reviewStats(row.movie_id, env);
     }
 
     default:
