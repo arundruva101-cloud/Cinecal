@@ -362,7 +362,11 @@ async function dispatch(action, args, env, ctx, origin) {
 
       await env.DB.prepare(
         "INSERT INTO ratings (movie_id,voter,score,comment,name,created) VALUES (?,?,?,?,?,?) " +
-        "ON CONFLICT(movie_id,voter) DO UPDATE SET score=excluded.score, comment=excluded.comment, name=excluded.name, created=excluded.created"
+        "ON CONFLICT(movie_id,voter) DO UPDATE SET score=excluded.score, " +
+        // Name and comment are locked once given; they can only be filled if they were empty.
+        "comment=CASE WHEN ratings.comment<>'' THEN ratings.comment ELSE excluded.comment END, " +
+        "name=CASE WHEN ratings.name<>'' THEN ratings.name ELSE excluded.name END, " +
+        "created=CASE WHEN ratings.comment='' AND excluded.comment<>'' THEN excluded.created ELSE ratings.created END"
       ).bind(movieId, voter, score, comment, name, new Date().toISOString()).run();
 
       return reviewData(movieId, voter, env);
