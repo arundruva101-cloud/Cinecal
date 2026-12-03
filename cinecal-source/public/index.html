@@ -354,6 +354,44 @@ textarea{width:100%;background:var(--s2);border:1px solid var(--line);border-rad
   /* excited count at the BOTTOM of each calendar poster so it never gets hidden */
   .movie-tile-exc{top:auto;right:auto;left:50%;bottom:1px;transform:translateX(-50%);font-size:8px;padding:0 3px;gap:2px;white-space:nowrap;line-height:1.4}
 }
+
+/* ===== v3: mobile Coming up, multi-movie days, Add review ===== */
+#nrBox{display:flex;flex-direction:column;gap:8px}#nrBox[hidden]{display:none}
+#nrBox label{margin:2px 0 0}#nrBox .score-grid{grid-template-columns:repeat(5,1fr)}
+@media(min-width:561px){#nrBox .score-grid{grid-template-columns:repeat(10,1fr);gap:4px}#nrBox .score{padding:8px 0}}
+.day.multi{display:flex;flex-direction:column}
+.day.multi .num{position:static;flex:none;margin:5px 0 4px 6px;background:transparent;border:0;box-shadow:none;backdrop-filter:none;width:26px;height:26px}
+.day.multi.today .num,.day.multi.selected-date .num{background:var(--a)}
+.day.multi .thumbs{position:relative;inset:auto;flex:1 1 auto;width:100%;height:auto;min-height:0;padding:0 4px 4px;gap:4px}
+.day.multi.selected-date .thumbs{inset:auto;border-radius:0}
+.day.multi .movie-tile{display:flex;flex-direction:column;background:var(--s2);border:1px solid var(--line);box-shadow:none}
+.day.multi .movie-tile .poster{flex:1 1 0;min-height:0;width:100%;height:auto}
+.day.multi .movie-tile-title,.day.multi .movie-tile:after{display:none}
+.movie-tile-foot{flex:none;display:flex;align-items:center;justify-content:center;height:17px;background:var(--s2)}
+.day.multi .movie-tile-exc{position:static;transform:none;background:none;border:0;padding:0;font-size:11px;line-height:1;color:#ffb347}
+@media(max-width:560px){
+  .day.multi{min-height:72px}
+  .day.multi .num{margin:2px 0 2px 3px;width:18px;height:18px;font-size:10px}
+  .day.multi .thumbs{padding:0 2px 2px;gap:2px}
+  .movie-tile-foot{height:12px}
+  .day.multi .movie-tile-exc{font-size:9px;gap:1px}
+  .day.multi .movie-tile{border-radius:3px}
+  .day.multi .movie-tile-more{font-size:12px}
+  /* Coming up on phones: big, easy-to-read cards, the whole page scrolls */
+  .side{padding:14px}
+  .side h2{font-size:21px;margin-bottom:12px}
+  #list{max-height:none;overflow:visible;gap:12px;padding-right:0}
+  #list .up-item{border-radius:16px;border-color:var(--line)}
+  #list .card{padding:12px;gap:14px;align-items:center}
+  #list .poster{width:86px;border-radius:10px;font-size:30px}
+  #list .card b{font-size:17px;line-height:1.25}
+  #list .meta{font-size:14px;margin-top:2px}
+  #list .tag{font-size:13px;padding:3px 12px;margin-top:8px}
+  #list .exc-pill{width:74px;font-size:17px;gap:3px}
+  #list .exc-pill .fire{font-size:27px}
+  #list .exc-pill small{font-size:11px}
+}
+@media(max-width:380px){.day.multi{min-height:66px}#list .poster{width:74px}#list .exc-pill{width:64px}}
 </style></head><body>
 <div id="splash" role="status" aria-live="polite" aria-label="Loading">
   <div class="glow"></div>
@@ -433,7 +471,10 @@ setTimeout(()=>CineLoader.done(),12000);
     <div class="genre-heading">Others</div>
     <div id="genreOthers" class="genre-options"></div>
   </div>
-</div><div class="err" id="err"></div></div></div>
+</div><div id="nrBox" hidden><label>Your rating (out of 10)</label><div class="score-grid" id="nrGrid"></div>
+<label for="nrName">Your name (optional)</label><input type="text" id="nrName" maxlength="30" placeholder="Movie fan" autocomplete="off">
+<label for="nrText">Your review (optional)</label><textarea id="nrText" maxlength="400" rows="3" placeholder="What did you think of this movie?"></textarea></div>
+<div class="err" id="err"></div></div></div>
 <input type="file" id="file" accept="image/*" hidden>
 <div class="ba"><button class="btn d" id="del" hidden>Delete</button><button class="btn" id="cancel">Cancel</button><button class="btn p" id="save"></button></div></div></div>
  
@@ -481,6 +522,7 @@ const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
 const MO=["January","February","March","April","May","June","July","August","September","October","November","December"],DW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const purl=id=>id?"/poster/"+encodeURIComponent(id):null;
 let pass=null,movies=[],pending=[],view=new Date(),editId=null,poster=null,oldPoster=null,highlightDate=null,calendarAnimTimer=null;view.setDate(1);
+const PHONE=window.matchMedia("(max-width:560px)");if(PHONE.addEventListener)PHONE.addEventListener("change",()=>render());
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),2600)}
 const msg=e=>(e&&e.message||String(e)).replace(/^Error:\s*/,"");
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -517,7 +559,7 @@ async function refresh(){
   }catch(e){if(pass&&/passcode/i.test(msg(e)))logout();else toast("Could not load movies. Check your connection.")}
 }
 function render(){
-  $("#badge").hidden=$("#imp").hidden=!pass;$("#login").textContent=pass?"Sign out":"Admin";$("#add").textContent=pass?"+ Add movie":"+ Suggest";
+  $("#badge").hidden=$("#imp").hidden=!pass;$("#login").textContent=pass?"Sign out":"Admin";
   $("#pendBox").hidden=!pass;
   const pb=$("#pend");pb.replaceChildren();
   if(!pending.length){pb.append(el("div","empty","No suggestions waiting."))}
@@ -546,16 +588,20 @@ function render(){
     cell.append(el("span","num",String(d.getDate())));
     const ms=movies.filter(m=>m.date===s).sort((a,b)=>a.title.localeCompare(b.title));
     if(ms.length){
-      const visible=ms.slice(0,4),t=el("div","thumbs count-"+visible.length);
+      const cap=PHONE.matches?2:4,multi=ms.length>1,visible=ms.slice(0,cap),t=el("div","thumbs count-"+visible.length),anyExc=multi&&visible.some(m=>m.excited>0);
+      if(multi)cell.classList.add("multi");
       visible.forEach((m,index)=>{
         const tile=el("div","movie-tile"),p=pe(m),label=el("span","movie-tile-title",m.title);
-        p.title=m.title;tile.title=m.title;tile.append(p,label);if(m.excited>0)tile.append(excBadge("movie-tile-exc",m.excited));
-        if(ms.length>4&&index===3)tile.append(el("span","movie-tile-more","+"+(ms.length-3)));
+        p.title=m.title;tile.title=m.title;tile.append(p,label);
+        if(multi){if(anyExc){const f=el("span","movie-tile-foot");if(m.excited>0)f.append(excBadge("movie-tile-exc",m.excited));tile.append(f)}}
+        else if(m.excited>0)tile.append(excBadge("movie-tile-exc",m.excited));
+        if(ms.length>cap&&index===cap-1)tile.append(el("span","movie-tile-more","+"+(ms.length-(cap-1))));
         t.append(tile);
       });
       cell.append(t);
     }
     cell.onclick=()=>openDateDetails(s);g.append(cell)}
+  if(typeof syncAddBtn==="function")syncAddBtn();
   if(typeof renderReviews==="function")renderReviews();
 }
  
@@ -598,12 +644,25 @@ function navigateToMovieDate(dateString){
 async function act(fn,id,done){try{await api(fn,pass,id);toast(done);refresh()}catch(e){toast(msg(e))}}
  
 function setP(p,shown){poster=p;const d=$("#drop");d.classList.toggle("has",!!shown);d.style.backgroundImage=shown?"url("+shown+")":"";d.textContent=shown?"":"Add poster"}
-function openM(m,date){
+let modalMode="movie",nrScore=0;
+function buildNr(){
+  const g=$("#nrGrid");g.replaceChildren();
+  for(let n=1;n<=10;n++){
+    const x=el("button","score"+(n===nrScore?" on":""),String(n));x.type="button";
+    x.setAttribute("aria-label","Rate "+n+" out of 10");
+    x.onclick=()=>{nrScore=n;$("#err").textContent="";buildNr()};g.append(x);
+  }
+}
+function openM(m,date,mode){
+  modalMode=(!m&&mode==="review")?"review":"movie";const rv=modalMode==="review";
   editId=m?m.id:null;oldPoster=m?m.poster:null;
-  $("#mt").textContent=m?"Edit movie":pass?"Add movie":"Suggest a movie";
-  $("#mh").textContent=pass?"Movies you add are published right away.":"The admin reviews every suggestion before it appears.";
-  $("#save").textContent=m?"Save changes":pass?"Add movie":"Send for approval";
-  $("#nm").value=m?m.title:"";$("#dt").value=m?m.date:date||iso(new Date());setSelectedGenres(m&&m.genre||"");$("#err").textContent="";$("#del").hidden=!m;
+  $("#mt").textContent=m?"Edit movie":rv?"Add a movie review":pass?"Add movie":"Suggest a movie";
+  $("#mh").textContent=rv?(pass?"Add a movie that has already released, with your rating. It is published right away.":"Add a movie that has already released and share your rating. The admin checks it before it appears."):pass?"Movies you add are published right away.":"The admin reviews every suggestion before it appears.";
+  $("#save").textContent=m?"Save changes":rv?(pass?"Add review":"Send for approval"):pass?"Add movie":"Send for approval";
+  $("#nm").value=m?m.title:"";$("#dt").value=m?m.date:rv?"":date||iso(new Date());$("#dt").max=rv?iso(new Date()):"";
+  setSelectedGenres(m&&m.genre||"");$("#err").textContent="";$("#del").hidden=!m;
+  $("#nrBox").hidden=!rv;
+  if(rv){nrScore=0;buildNr();$("#nrText").value="";try{$("#nrName").value=localStorage.getItem(NAME_KEY)||""}catch(e){$("#nrName").value=""}}
   setP(null,m?purl(m.poster):null);$("#ov").classList.add("open");setTimeout(()=>$("#nm").focus(),30)}
 const closeM=()=>$("#ov").classList.remove("open");
 let activeDetailDate=null;
@@ -638,15 +697,29 @@ $("#dateOv").addEventListener("click",e=>{if(e.target.id==="dateOv")closeDateDet
 function readP(f){if(!f||!f.type.startsWith("image/"))return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const w=Math.min(360,im.width),h=Math.round(im.height*w/im.width),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);const u=c.toDataURL("image/jpeg",.8);setP(u,u)};im.src=r.result};r.readAsDataURL(f)}
 $("#drop").onclick=()=>$("#file").click();$("#file").onchange=e=>{readP(e.target.files[0]);e.target.value=""};
 $("#save").onclick=async()=>{
- const m={title:$("#nm").value.trim(),date:$("#dt").value,genre:getSelectedGenres()};
-  if(!m.title)return $("#err").textContent="Enter a movie title.";if(!m.date)return $("#err").textContent="Choose a release date.";
-  const b=$("#save");
+  const m={title:$("#nm").value.trim(),date:$("#dt").value,genre:getSelectedGenres()};
+  if(!m.title)return $("#err").textContent="Enter a movie title.";
+  if(!m.date)return $("#err").textContent="Choose a release date.";
+  const rv=modalMode==="review"&&!editId,b=$("#save");
+  let rvScore=0,rvText="",rvName="";
+  if(rv){
+    if(m.date>iso(new Date()))return $("#err").textContent="Choose a date that has already passed. For upcoming movies, use Suggest on the calendar.";
+    if(!nrScore)return $("#err").textContent="Pick a rating from 1 to 10.";
+    rvScore=nrScore;rvText=$("#nrText").value.trim();rvName=$("#nrName").value.trim();
+    const dup=movies.find(x=>x.title.trim().toLowerCase()===m.title.toLowerCase());
+    if(dup){
+      if(dup.date>iso(new Date()))return $("#err").textContent="This movie is already listed as an upcoming release.";
+      closeM();toast("This movie is already here. Add your rating.");openReview(dup.id);return;
+    }
+  }
+  const call=()=>api("submitReview",m,poster,getVoter(),rvScore,rvText,rvName,pass||"");
+  const done=r=>{if(rv&&r&&r.id){myRated[r.id]=rvScore;saveRated();try{localStorage.setItem(NAME_KEY,rvName)}catch(e){}}};
   if(!pass){
     // Visitor: send in the background, show a short animation (about 1.4s), then close.
     b.disabled=true;
     const so=$("#sendOv"),st=$("#sendTxt");
     st.textContent="Sending…";so.classList.remove("done");so.classList.add("open");closeM();
-    const req=api("submitMovie",m,poster).then(()=>null,e=>e);
+    const req=(rv?call():api("submitMovie",m,poster)).then(r=>{done(r);return null},e=>e);
     setTimeout(()=>{st.textContent="Sent!";so.classList.add("done")},650);
     setTimeout(async()=>{
       so.classList.remove("open","done");b.disabled=false;
@@ -659,6 +732,7 @@ $("#save").onclick=async()=>{
   b.disabled=true;
   try{
     if(editId){await api("adminUpdate",pass,editId,m,poster);toast("Movie updated")}
+    else if(rv){done(await call());toast("Review added")}
     else{await api("adminAdd",pass,m,poster);toast("Movie added")}
     if(pass){const d=parse(m.date);view=new Date(d.getFullYear(),d.getMonth(),1)}
     closeM();refresh();
@@ -856,12 +930,14 @@ function setView(v,force){
   if(v===curView&&!force)return;
   curView=v;const rev=v==="reviews";
   $("#calView").hidden=rev;$("#revView").hidden=!rev;
-  $("#revBtn").textContent=rev?"Calendar":"★ Reviews";
+  $("#revBtn").textContent=rev?"Calendar":"★ Reviews";syncAddBtn();
   document.title=rev?"Reviews · CineCal":"CineCal";
   const h=rev?"#reviews":"#calendar";if(location.hash!==h)location.hash=h;
   if(rev)renderReviews();
   window.scrollTo(0,0);
 }
+function syncAddBtn(){$("#add").textContent=curView==="reviews"?"+ Add review":pass?"+ Add movie":"+ Suggest"}
+$("#add").onclick=()=>curView==="reviews"?openM(null,null,"review"):openM();
 $("#revBtn").onclick=()=>setView(curView==="reviews"?"calendar":"reviews");
 window.addEventListener("hashchange",()=>setView(location.hash==="#reviews"?"reviews":"calendar"));
 
@@ -973,6 +1049,7 @@ $("#rvSend").onclick=async()=>{
     applyData(id,r);
   }catch(e){$("#rvErr").textContent=msg(e)}finally{b.disabled=false}
 };
+syncAddBtn();
 if(location.hash==="#reviews")setView("reviews");
 </script>
 <script src="/genre-fix.js"></script></body></html>
