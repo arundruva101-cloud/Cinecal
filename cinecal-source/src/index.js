@@ -377,6 +377,15 @@ async function dispatch(action, args, env, ctx, origin) {
       return true;
     }
 
+    // Admin only: fix an inappropriate reviewer name. Rating and comment are never edited.
+    case "adminEditReviewName": {
+      checkAdmin(args[0], env);
+      await env.DB.prepare(
+        "UPDATE ratings SET name=? WHERE rowid=? AND movie_id=?"
+      ).bind(String(args[3] || "").trim().slice(0, 30), Number(args[1]), String(args[2] || "")).run();
+      return true;
+    }
+
     case "adminList": {
       checkAdmin(args[0], env);
 
