@@ -661,7 +661,7 @@ function openM(m,date,mode){
   $("#save").textContent=m?"Save changes":rv?(pass?"Add review":"Send for approval"):pass?"Add movie":"Send for approval";
   $("#nm").value=m?m.title:"";$("#dt").value=m?m.date:rv?"":date||iso(new Date());$("#dt").max=rv?iso(new Date()):"";
   setSelectedGenres(m&&m.genre||"");$("#err").textContent="";$("#del").hidden=!m;
-  $("#nrBox").hidden=!rv;$("#dtLabel").textContent=rv?"Release date (optional)":"Release date";$("#gnLabel").textContent=rv?"Genre (optional)":"Genre";
+  $("#nrBox").hidden=!rv;{const dl=$("#dtLabel");if(dl)dl.textContent=rv?"Release date (optional)":"Release date"}{const gl=$("#gnLabel")||document.querySelector("#gpField label");if(gl)gl.textContent=rv?"Genre (optional)":"Genre"}
   if(rv){nrScore=0;buildNr();$("#nrText").value="";try{$("#nrName").value=localStorage.getItem(NAME_KEY)||""}catch(e){$("#nrName").value=""}}
   setP(null,m?purl(m.poster):null);$("#ov").classList.add("open");setTimeout(()=>$("#nm").focus(),30)}
 const closeM=()=>$("#ov").classList.remove("open");
