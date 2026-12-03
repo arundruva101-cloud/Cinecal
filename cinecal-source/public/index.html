@@ -496,7 +496,8 @@ setTimeout(()=>CineLoader.done(),12000);
         <label for="rvText">Your review (optional)</label>
         <textarea id="rvText" maxlength="400" rows="3" placeholder="What did you think of this movie?"></textarea>
         <div class="err" id="rvErr"></div>
-        <div><button class="btn p" id="rvSend">Submit rating</button></div>
+        <div class="row"><button class="btn p" id="rvSend">Submit rating</button><button class="btn" id="rvBack" type="button">Back to reviews</button></div>
+        <div class="hint" id="rvLock" hidden style="margin:2px 0 0">Your name and review are posted and can no longer be changed. You can still update your rating.</div>
       </div>
     </div>
     <h3 class="rv-h">What people say</h3><div id="rvList"></div>
@@ -1033,6 +1034,7 @@ async function openReview(id){
   $("#rvText").value="";$("#rvErr").textContent="";
   try{$("#rvName").value=localStorage.getItem(NAME_KEY)||""}catch(e){$("#rvName").value=""}
   $("#rvSend").textContent=myRated[id]?"Update my rating":"Submit rating";
+  lockFields(null,!!myRated[id]);
   $("#rvList").replaceChildren(el("div","empty","Loading…"));
   $("#rvEdit").hidden=!pass;
   const ov=$("#revOv");ov.classList.add("open");ov.setAttribute("aria-hidden","false");
@@ -1040,11 +1042,17 @@ async function openReview(id){
     const r=await api("getReviews",id,getVoter());
     if(revId!==id)return;
     if(r.mine){revScore=r.mine.score;$("#rvText").value=r.mine.comment||"";if(r.mine.name)$("#rvName").value=r.mine.name;buildScore();$("#rvSend").textContent="Update my rating"}
+    lockFields(r.mine,false);
     applyData(id,r);
   }catch(e){if(revId===id)$("#rvList").replaceChildren(el("div","empty","Could not load reviews. "+msg(e)))}
 }
 function closeReview(){const ov=$("#revOv");ov.classList.remove("open");ov.setAttribute("aria-hidden","true");revId=null}
 $("#rvClose").onclick=closeReview;
+$("#rvBack").onclick=closeReview;
+function lockFields(mine,pending){
+  const n=pending||!!(mine&&mine.name),c=pending||!!(mine&&mine.comment);
+  $("#rvName").disabled=n;$("#rvText").disabled=c;$("#rvLock").hidden=!(n||c);
+}
 $("#rvEdit").onclick=()=>{const m=movies.find(x=>x.id===revId);if(!m)return;closeReview();openM(m)};
 $("#revOv").addEventListener("click",e=>{if(e.target.id==="revOv")closeReview()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeReview()});
