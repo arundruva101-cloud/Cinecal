@@ -46,6 +46,19 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/recent" && request.method === "GET") {
+      // Latest ratings/reviews on approved movies only.
+      let rows = [];
+      try {
+        ({ results: rows } = await env.DB.prepare(
+          "SELECT r.rowid AS rid, r.score, r.comment, r.name, r.created, m.id AS movie_id " +
+          "FROM ratings r JOIN movies m ON m.id=r.movie_id WHERE m.status='approved' " +
+          "ORDER BY r.created DESC LIMIT 12"
+        ).all());
+      } catch (e) {}
+      return json({ data: rows });
+    }
+
     if (url.pathname === "/api/movies" && request.method === "GET") {
       let results;
       try {
