@@ -186,7 +186,9 @@
     /* FIX: Coming up cards were shrinking inside the fixed-height list and clipping posters/text. Keep every card at its natural size; the list scrolls instead. Box size is unchanged. */
     "#list>.up-item{flex:none}@media(min-width:1200px){#list .poster{width:116px;height:174px}#list .exc-pill{width:72px}#list .card{gap:14px}}",
     /* PHONE: Coming up goes last; hide Top Picks, Most excited and Top rated; Recent reviews is a short scrolling box (about 5-6 rows). */
-    "@media(max-width:560px){.cal-picks{display:none!important}#calRight [data-box='exc'],#calRight [data-box='most']{display:none!important}#calView>.side-r{order:3}#calView>.side{order:4}#calRight .rv-box.side{max-height:none;min-height:0}#calRight .rv-box.side .rv-list{max-height:440px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}",
+    "@media(max-width:560px){.cal-picks{display:none!important}#calRight [data-box='exc'],#calRight [data-box='most']{display:none!important}#calView>.side{order:3}#calView>.side-r{order:4}#calRight .rv-box.side{max-height:none;min-height:0}#calRight .rv-box.side .rv-list{max-height:440px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#rvRecent .rv-box.side .rv-list{max-height:326px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}",
+    /* Reviews page: Recent reviews box is short, shows 4 rows, rest scrolls inside. */
+    "#rvRecent .rv-box.side{display:flex;flex-direction:column;max-height:none;min-height:0}#rvRecent .rv-box.side .rv-list{max-height:324px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:4px;scrollbar-width:thin}",
     "body:not(.in-rev) #revBtn{background:linear-gradient(135deg,#f5c518,#ff8a3c);border-color:transparent;color:#1a1200;font-weight:800;box-shadow:0 0 0 0 rgba(245,197,24,.55);animation:revPulse 2.6s infinite}",
     "body:not(.in-rev) #revBtn:hover{filter:brightness(1.08);background:linear-gradient(135deg,#f5c518,#ff8a3c)}",
     "@keyframes revPulse{0%{box-shadow:0 0 0 0 rgba(245,197,24,.5)}70%,100%{box-shadow:0 0 0 9px rgba(245,197,24,0)}}",
