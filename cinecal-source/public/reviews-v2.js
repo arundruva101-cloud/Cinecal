@@ -192,12 +192,16 @@
     "#grid .day,#grid .day.multi{height:calc(var(--base) * 5 / var(--weeks));min-height:0}",
 
     /* ---- Right column on calendar page ---- */
-    "#calRight .rv-box.side{padding:14px}",
+    "#calRight .rv-box.side{padding:14px;max-height:min(46vh,560px);display:flex;flex-direction:column;min-height:190px}",
+    "#calRight .rv-box.side .rv-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}",
+    "#calRight .rv-box.side .rv-list::-webkit-scrollbar{width:6px}#calRight .rv-box.side .rv-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}",
+    "#calRight .rv-box.side .rv-none{margin-top:auto}",
 
     /* ---- Tablet / phone layout for the Reviews page ---- */
-    "@media(max-width:900px){.rv-layout{display:flex;flex-direction:column;gap:0}#rvSide{display:contents}#rvRecent{order:1}#rvMain{order:2}#rvUpc{order:3;margin-top:8px}#rvRecent .rv-box{margin-bottom:12px}#rvRecent .rv-row:nth-child(n+5){display:none}}",
+    "@media(max-width:900px){.rv-layout{display:flex;flex-direction:column;gap:14px}#rvSide{display:contents}#rvMain{order:1;width:100%}#rvRecent{order:2;width:100%}#rvUpc{margin-top:18px}#rvRecent .rv-box{margin-bottom:12px}}",
     "@media(max-width:700px){.rv-two>.rv-box{flex-basis:100%}.hero-in{gap:14px;align-items:flex-start}.hero{min-height:0}}",
     "@media(max-width:560px){",
+    "#calRight .rv-box.side{max-height:42vh;min-height:160px}",
     ".rev-head{flex-direction:column;align-items:stretch;margin-bottom:10px;gap:10px}.rev-head h1{font-size:26px}",
     ".rev-search{width:100%;min-height:44px;font-size:16px}",
     ".rv-tabs{margin:0 -4px;padding:2px 4px 10px;scroll-snap-type:x proximity}.rv-tab{scroll-snap-align:start;min-height:40px;font-size:13px;padding:8px 13px}",
@@ -227,7 +231,7 @@
   rv.innerHTML =
     '<div class="rev-head"><div><h1>Reviews</h1></div>' +
     '<input class="rev-search" id="revSearch" type="text" placeholder="Search titles or genres\u2026" autocomplete="off"></div>' +
-    '<div class="rv-tabs" id="rvTabs"></div><div class="rv-layout"><div id="rvMain"><div id="rvHero"></div><div class="rv-genres" id="rvGenres"></div><div id="rvBody"></div></div><aside id="rvSide"><div id="rvRecent"></div><div id="rvUpc"></div></aside></div>';
+    '<div class="rv-layout"><div id="rvMain"><div id="rvHero"></div><div class="rv-tabs" id="rvTabs"></div><div class="rv-genres" id="rvGenres"></div><div id="rvBody"></div><div id="rvUpc"></div></div><aside id="rvSide"><div id="rvRecent"></div></aside></div>';
 
   var tab = "All", gen = "", hi = 0, timer = null, lastFk = "", page = 1;
   function cols() { var w = window.innerWidth; return w <= 560 ? 3 : w <= 999 ? 4 : w <= 1279 ? 5 : w <= 1499 ? 6 : 7; }
@@ -390,7 +394,7 @@
     if (!host || typeof movies === "undefined" || !movies.length) return;
     var today = iso(new Date());
     var list = movies.filter(function (m) { return m.date > today && excOf(m) > 0; })
-      .sort(function (a, b) { return excOf(b) - excOf(a) || a.date.localeCompare(b.date); }).slice(0, 4);
+      .sort(function (a, b) { return excOf(b) - excOf(a) || a.date.localeCompare(b.date); }).slice(0, 20);
     reconcile(sideBox(host, "exc", "\uD83D\uDD25 Most excited"), list.map(function (m) {
       return {
         key: "x" + m.id, sig: m.title + "|" + m.poster + "|" + excOf(m) + "|" + m.date,
@@ -409,15 +413,15 @@
     sideBox(h, "recent", "\uD83D\uDCDD Recent reviews");
     sideBox(h, "most", "\uD83C\uDFC6 Top rated");
     paintExcited(h);
-    paintRecent(h, "All", 4);
+    paintRecent(h, "All", 15);
     paintMostRated(h);
   }
   function renderSide() {
     var r = $q("#rvRecent"), u = $q("#rvUpc"), today = iso(new Date());
     if (!r || !u) return;
-    paintRecent(r, tab, 8);
+    paintRecent(r, tab, 15);
     var up = movies.filter(function (m) { return m.date > today && (tab === "All" || typeOf(m) === tab); })
-      .sort(function (a, b) { return a.date.localeCompare(b.date) || a.title.localeCompare(b.title); }).slice(0, 6);
+      .sort(function (a, b) { return a.date.localeCompare(b.date) || a.title.localeCompare(b.title); }).slice(0, 10);
     reconcile(sideBox(u, "upc", "\uD83D\uDCC5 Upcoming"), up.map(function (m) {
       return { key: "u" + m.id, sig: m.title + "|" + m.poster + "|" + m.date, build: function () { return row(m, true); } };
     }), "Nothing upcoming here yet");
