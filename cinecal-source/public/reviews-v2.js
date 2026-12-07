@@ -226,6 +226,8 @@
     "#rvUpc{margin-top:14px}#rvUpc .rv-box.side{max-height:310px;display:flex;flex-direction:column;overflow:hidden}#rvUpc .rv-box.side .rv-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:4px}#rvUpc .rv-box.side .rv-list::-webkit-scrollbar{width:6px}#rvUpc .rv-box.side .rv-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}",
     "@media(max-width:900px){.rv-layout{display:flex;flex-direction:column;gap:14px}#rvSide{display:contents}#rvMain{order:1;width:100%}#rvRecent{order:2;width:100%}#rvUpc{order:3;width:100%;margin-top:0}#rvRecent .rv-box{margin-bottom:12px}}",
     "@media(max-width:700px){.rv-two>.rv-box{flex-basis:100%}.hero-in{gap:14px;align-items:flex-start}.hero{min-height:0}}",
+    /* DESKTOP ONLY (901px+): Recent reviews = double length, ends at the 3rd poster row; Upcoming sits beside Just released / Top rated / Most rated with the same length. Phone/tablet untouched. */
+    "@media(min-width:901px){#rvSide{position:static}#rvSide #rvRecent .rv-box.side{box-sizing:border-box;display:flex;flex-direction:column;max-height:none;min-height:0;overflow:hidden}#rvSide #rvRecent .rv-box.side .rv-list{flex:1 1 auto;min-height:0;max-height:648px;overflow-y:auto}#rvSide.rv-sync #rvRecent .rv-box.side .rv-list{max-height:none}#rvSide #rvUpc .rv-box.side{box-sizing:border-box}#rvSide #rvUpc .rv-box.side .rv-list{flex:1 1 auto;min-height:0}}",
     "@media(max-width:560px){",
     "#calRight .rv-box.side{max-height:42vh;min-height:160px}",
     ".rev-head{flex-direction:column;align-items:stretch;margin-bottom:10px;gap:10px}.rev-head h1{font-size:26px}",
@@ -494,7 +496,7 @@
   }
   function paintSides() {
     paintCal();
-    if (curView === "reviews") renderSide();
+    if (curView === "reviews") { renderSide(); schedSync(); }
   }
   function loadRecent() {
     fetch("/api/recent").then(function (r) { return r.json(); })
@@ -509,6 +511,37 @@
         paintSides();
       })
       .catch(function () {});
+  }
+
+  /* ---- Desktop only: line up the right column with the main column ---- */
+  var syncRaf = 0;
+  function schedSync() { cancelAnimationFrame(syncRaf); syncRaf = requestAnimationFrame(syncRev); }
+  function syncRev() {
+    var side = $q("#rvSide"), rw = $q("#rvRecent"), uw = $q("#rvUpc"), main = $q("#rvMain");
+    if (!side || !rw || !uw || !main) return;
+    var rb = rw.querySelector(".rv-box.side"), ub = uw.querySelector(".rv-box.side");
+    function reset() {
+      side.classList.remove("rv-sync");
+      if (rb) rb.style.height = "";
+      if (ub) { ub.style.height = ""; ub.style.maxHeight = ""; }
+      uw.style.marginTop = "";
+    }
+    if (curView !== "reviews" || window.innerWidth <= 900 || !rb || !main.offsetHeight) { reset(); return; }
+    var rt = rb.getBoundingClientRect().top;
+    var grid = $q("#rvBody .rv-grid"), two = $q("#rvBody .rv-two");
+    var h3 = rb.querySelector("h3"), cs = getComputedStyle(rb);
+    var chrome = (h3 ? h3.offsetHeight + parseFloat(getComputedStyle(h3).marginBottom || 0) : 0) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2;
+    var minH = Math.round(chrome + 648);                       // double the old 324px list
+    var toGrid = grid ? Math.round(grid.getBoundingClientRect().bottom - rt) : 0; // bottom of the 3rd poster row
+    var rh = Math.max(minH, toGrid);
+    side.classList.add("rv-sync");
+    rb.style.height = rh + "px";
+    if (ub && two) {
+      var tr = two.getBoundingClientRect();
+      ub.style.maxHeight = "none";
+      ub.style.height = Math.round(tr.height) + "px";          // same length as Just released / Top rated / Most rated
+      uw.style.marginTop = Math.max(0, Math.round(tr.top - (rt + rh) - 12)) + "px"; // 12px = column gap
+    } else if (ub) { ub.style.height = ""; ub.style.maxHeight = ""; uw.style.marginTop = ""; }
   }
 
   window.renderReviews = function () {
@@ -550,7 +583,7 @@
       var e = el("div", "empty");
       e.append(el("strong", null, rel.length ? (q || gen ? "Nothing matches" : "No " + (tab === "All" ? "" : tab + " ") + "reviews yet") : "Nothing released yet"),
         document.createTextNode(q || gen ? "Try a different title or genre." : "Tap + Add review to be the first."));
-      body.append(e); return;
+      body.append(e); schedSync(); return;
     }
     var plain = !q && !gen;
     var rated = list.filter(function (m) { return m.votes > 0; }).sort(byTop);
@@ -580,6 +613,7 @@
       if (talked.length > 2) boxes.push(box("\uD83D\uDCAC Most rated", talked.slice(0, 5)));
     }
     if (boxes.length) { var two = el("div", "rv-two"); boxes.forEach(function (b) { two.append(b); }); body.append(two); }
+    schedSync();
   };
   $q("#revSearch").oninput = function (ev) { revQuery = ev.target.value; renderReviews(); };
   if (curView === "reviews") renderReviews();
@@ -598,10 +632,14 @@
     window.applyData = function () { var r = baseApply.apply(this, arguments); loadRecent(); return r; };
   }
   loadRecent();
+  if (window.ResizeObserver) new ResizeObserver(schedSync).observe($q("#rvMain"));
+  window.addEventListener("load", schedSync);
+  schedSync();
   setInterval(function () { if (!document.hidden) loadRecent(); }, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) loadRecent(); });
   var rz = null, lastCols = cols();
   window.addEventListener("resize", function () {
+    schedSync();
     clearTimeout(rz);
     rz = setTimeout(function () { if (cols() !== lastCols) { lastCols = cols(); if (curView === "reviews") renderReviews(); } }, 200);
   });
