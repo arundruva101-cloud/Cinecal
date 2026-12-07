@@ -164,9 +164,9 @@
     "@keyframes recIn{from{opacity:0;transform:translateY(-16px);max-height:0}to{opacity:1;transform:none;max-height:90px}}",
     "@media(prefers-reduced-motion:reduce){.rv-new{animation:none}}",
     ".rv-grid .rcard{width:auto}",
-    /* Calendar side panels: fixed matching height; scroll only inside each list */
-    "@media(min-width:1200px){#calView>.side{height:340px;min-height:340px;max-height:340px;display:flex;flex-direction:column;overflow:hidden}#calView>.side>#list{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding-right:5px}#calRight .rv-box.side{height:340px;min-height:340px;max-height:340px;overflow:hidden;display:flex;flex-direction:column}#calRight .rv-box.side .rv-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}}",
-    "#calView>.side>#list{scrollbar-width:thin}#calView>.side>#list::-webkit-scrollbar,#calRight .rv-box.side .rv-list::-webkit-scrollbar{width:6px}#calView>.side>#list::-webkit-scrollbar-thumb,#calRight .rv-box.side .rv-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}",
+    /* Coming Up stretches to the full calendar + Top Picks column; only its list scrolls */
+    "@media(min-width:1200px){#calView>.side{align-self:stretch;height:auto;min-height:0;max-height:none;display:flex;flex-direction:column;overflow:hidden}#calView>.side>#list{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding-right:5px}}",
+    "#calView>.side>#list{scrollbar-width:thin}#calView>.side>#list::-webkit-scrollbar{width:6px}#calView>.side>#list::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}",
     /* Top Picks strip in the open space below the calendar */
     ".cal-picks{margin:18px 0 0;padding:14px;background:var(--s);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}",
     ".cal-picks-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}",
@@ -178,7 +178,7 @@
     ".cal-pick b{font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
     ".cal-pick span{font-size:10px;color:#f5c518}",
     "@keyframes calPicksMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}",
-    "@media(max-width:1199px){#calView>.side{height:320px;min-height:320px;max-height:320px;display:flex;flex-direction:column;overflow:hidden}#calView>.side>#list{flex:1;min-height:0;max-height:none;overflow-y:auto}#calRight .rv-box.side{height:320px;min-height:320px;max-height:320px;overflow:hidden;display:flex;flex-direction:column}#calRight .rv-box.side .rv-list{flex:1;min-height:0;overflow-y:auto}}",
+    "@media(min-width:561px) and (max-width:1199px){#calView>.side{align-self:stretch;height:auto;display:flex;flex-direction:column;min-height:0;max-height:none;overflow:hidden}#calView>.side>#list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}}",
     "@media(max-width:560px){.cal-picks{padding:11px;margin-top:12px}.cal-picks-head h2{font-size:16px}.cal-pick,.cal-pick .poster{width:76px}.cal-pick .poster{height:108px}.cal-picks-track{gap:9px;animation-duration:30s}}",
     "@media(prefers-reduced-motion:reduce){.cal-picks-track{animation:none;overflow-x:auto}}",
     "body:not(.in-rev) #revBtn{background:linear-gradient(135deg,#f5c518,#ff8a3c);border-color:transparent;color:#1a1200;font-weight:800;box-shadow:0 0 0 0 rgba(245,197,24,.55);animation:revPulse 2.6s infinite}",
@@ -215,7 +215,8 @@
     "#calRight .rv-box.side .rv-none{margin-top:auto}",
 
     /* ---- Tablet / phone layout for the Reviews page ---- */
-    "@media(max-width:900px){.rv-layout{display:flex;flex-direction:column;gap:14px}#rvSide{display:contents}#rvMain{order:1;width:100%}#rvRecent{order:2;width:100%}#rvUpc{margin-top:18px}#rvRecent .rv-box{margin-bottom:12px}}",
+    "#rvUpc{margin-top:14px}#rvUpc .rv-box.side{max-height:310px;display:flex;flex-direction:column;overflow:hidden}#rvUpc .rv-box.side .rv-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:4px}#rvUpc .rv-box.side .rv-list::-webkit-scrollbar{width:6px}#rvUpc .rv-box.side .rv-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}",
+    "@media(max-width:900px){.rv-layout{display:flex;flex-direction:column;gap:14px}#rvSide{display:contents}#rvMain{order:1;width:100%}#rvRecent{order:2;width:100%}#rvUpc{order:3;width:100%;margin-top:0}#rvRecent .rv-box{margin-bottom:12px}}",
     "@media(max-width:700px){.rv-two>.rv-box{flex-basis:100%}.hero-in{gap:14px;align-items:flex-start}.hero{min-height:0}}",
     "@media(max-width:560px){",
     "#calRight .rv-box.side{max-height:42vh;min-height:160px}",
@@ -248,7 +249,7 @@
   rv.innerHTML =
     '<div class="rev-head"><div><h1>Reviews</h1></div>' +
     '<input class="rev-search" id="revSearch" type="text" placeholder="Search titles or genres\u2026" autocomplete="off"></div>' +
-    '<div class="rv-layout"><div id="rvMain"><div id="rvHero"></div><div class="rv-tabs" id="rvTabs"></div><div class="rv-genres" id="rvGenres"></div><div id="rvBody"></div><div id="rvUpc"></div></div><aside id="rvSide"><div id="rvRecent"></div></aside></div>';
+    '<div class="rv-layout"><div id="rvMain"><div id="rvHero"></div><div class="rv-tabs" id="rvTabs"></div><div class="rv-genres" id="rvGenres"></div><div id="rvBody"></div></div><aside id="rvSide"><div id="rvRecent"></div><div id="rvUpc"></div></aside></div>';
 
   var tab = "All", gen = "", hi = 0, timer = null, lastFk = "", page = 1;
   function cols() { var w = window.innerWidth; return w <= 560 ? 3 : w <= 999 ? 4 : w <= 1279 ? 5 : w <= 1499 ? 6 : 7; }
@@ -480,7 +481,7 @@
     var up = movies.filter(function (m) { return m.date > today && (tab === "All" || typeOf(m) === tab); })
       .sort(function (a, b) { return a.date.localeCompare(b.date) || a.title.localeCompare(b.title); }).slice(0, 10);
     reconcile(sideBox(u, "upc", "\uD83D\uDCC5 Upcoming"), up.map(function (m) {
-      return { key: "u" + m.id, sig: m.title + "|" + m.poster + "|" + m.date, build: function () { return row(m, true); } };
+      return { key: "u" + m.id, sig: m.title + "|" + m.poster + "|" + m.date, build: function () { var b = row(m, true); b.classList.add("rec2"); return b; } };
     }), "Nothing upcoming here yet");
   }
   function paintSides() {
