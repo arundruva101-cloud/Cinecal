@@ -250,7 +250,9 @@
     ".rv-grid .rchip{left:4px;bottom:4px;font-size:11px;padding:1px 6px}.rv-grid .rmine{right:4px;top:4px;font-size:10px;padding:0 6px}",
     ".score{padding:12px 0}.rv-poster{width:110px}",
     ".rv-pg{min-width:42px;height:42px;padding:0 10px}",
-    "}"
+    "}",
+    /* PHONE ONLY: Coming up list no longer traps the scroll - at its end/top the swipe passes on to the page. */
+    "@media(max-width:560px){#calView>.side>#list{overscroll-behavior:auto!important;overscroll-behavior-y:auto!important}}"
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -643,4 +645,26 @@
     clearTimeout(rz);
     rz = setTimeout(function () { if (cols() !== lastCols) { lastCols = cols(); if (curView === "reviews") renderReviews(); } }, 200);
   });
+  /* ---- PHONE ONLY: Coming up list hands the swipe to the page when it hits its end (or top), even mid-swipe ---- */
+  (function () {
+    var l = null, lastY = 0, startEnd = false, startTop = false;
+    function atEnd(el) { return el.scrollTop + el.clientHeight >= el.scrollHeight - 1; }
+    function atTop(el) { return el.scrollTop <= 0; }
+    document.addEventListener("touchstart", function (e) {
+      l = null;
+      if (window.innerWidth > 560 || !e.touches.length) return;
+      var t = e.target && e.target.closest ? e.target.closest("#calView>.side>#list") : null;
+      if (!t) return;
+      l = t; lastY = e.touches[0].clientY; startEnd = atEnd(t); startTop = atTop(t);
+    }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (!l || window.innerWidth > 560 || !e.touches.length) return;
+      var y = e.touches[0].clientY, dy = y - lastY; lastY = y;
+      // gesture started inside the scrolling part and ran into the end/top: scroll the page ourselves.
+      // (If it started at the end/top, the browser already passes it to the page.)
+      if ((dy < 0 && atEnd(l) && !startEnd) || (dy > 0 && atTop(l) && !startTop)) window.scrollBy(0, -dy);
+    }, { passive: true });
+    document.addEventListener("touchend", function () { l = null; }, { passive: true });
+    document.addEventListener("touchcancel", function () { l = null; }, { passive: true });
+  })();
 })();
