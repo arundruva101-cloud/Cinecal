@@ -1,5 +1,6 @@
 /* CineCal reviews v2: category playlists (Film / Series / Anime / Gaming), hero banner,
-   genre chips, ranked lists, poster grid, and instant poster preloading. Loaded after genre-fix.js. */
+   genre chips, ranked lists, poster grid with pagination, instant poster preloading,
+   fixed-size calendar, and right column (Excited / Recent / Most rated). Loaded after genre-fix.js. */
 (function () {
   "use strict";
   var TYPES = [["Film", "\uD83C\uDFAC"], ["Web Film", "\uD83C\uDF10"], ["Series", "\uD83D\uDCFA"], ["Anime", "\uD83C\uDF65"], ["Gaming", "\uD83C\uDFAE"]];
@@ -48,11 +49,26 @@
     var sig = ids.join(",");
     if (sig !== lastSig) { lastSig = sig; try { localStorage.setItem(KEY, JSON.stringify(ids.slice(0, 120))); } catch (e) {} }
   }
+
+  /* ---------- Calendar: every month gets the same total height (as December) ---------- */
+  function fixCal() {
+    var g = $q("#grid"); if (!g) return;
+    var weeks = Math.max(4, Math.round(g.querySelectorAll(".day").length / 7));
+    g.style.setProperty("--weeks", weeks);
+  }
+
   var baseRender = window.render;
   if (typeof baseRender === "function") {
-    window.render = function () { var r = baseRender.apply(this, arguments); try { warm(); } catch (e) {} try { paintSides(); } catch (e) {} return r; };
+    window.render = function () {
+      var r = baseRender.apply(this, arguments);
+      try { fixCal(); } catch (e) {}
+      try { warm(); } catch (e) {}
+      try { paintSides(); } catch (e) {}
+      return r;
+    };
   }
   try { warm(); } catch (e) {}
+  try { fixCal(); } catch (e) {}
 
   /* ---------- 2. Type picker inside the Add review / Edit form ---------- */
   var formType = "Film";
@@ -98,7 +114,7 @@
     };
   }
 
-  /* ---------- 3. New Reviews page ---------- */
+  /* ---------- 3. Styles ---------- */
   var css = [
     "#tpBox{display:flex;flex-direction:column;gap:6px}#tpBox[hidden]{display:none}",
     ".tp-row{display:flex;flex-wrap:wrap;gap:7px}",
@@ -140,8 +156,7 @@
     "@media(max-width:1279px){.rv-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}",
     "@media(max-width:999px){.rv-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}",
     ".rv-grid .rcard-title{font-size:15px}",
-    ".rv-more{display:flex;margin:22px auto 6px;padding:11px 26px}",
-    ".rv-grid+.rv-two,.rv-more+.rv-two{margin-top:30px}",
+    ".rv-grid+.rv-two,.rv-pager+.rv-two{margin-top:30px}",
     ".rv-none{color:var(--m);font-size:13px;padding:8px 4px}",
     ".rv-list{display:flex;flex-direction:column}",
     ".rv-row.rec2{align-items:center}.rv-row.rec2 .rv-row-t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}",
@@ -152,27 +167,58 @@
     "body:not(.in-rev) #revBtn{background:linear-gradient(135deg,#f5c518,#ff8a3c);border-color:transparent;color:#1a1200;font-weight:800;box-shadow:0 0 0 0 rgba(245,197,24,.55);animation:revPulse 2.6s infinite}",
     "body:not(.in-rev) #revBtn:hover{filter:brightness(1.08);background:linear-gradient(135deg,#f5c518,#ff8a3c)}",
     "@keyframes revPulse{0%{box-shadow:0 0 0 0 rgba(245,197,24,.5)}70%,100%{box-shadow:0 0 0 9px rgba(245,197,24,0)}}",
-    ".rv-row-s.up{color:#ffb347;font-size:12px}",
+    ".rv-row-s.up{color:#ffb347;font-size:13px;display:inline-flex;align-items:center;gap:4px}",
+    ".rv-row-s.up .fire{font-size:15px}",
     ".hero-txt{flex:1}.hero-desc{display:none}",
-    "@media(max-width:560px){",
-    ".rev-head{margin-bottom:10px;gap:10px}.rev-head h1{font-size:26px}.rev-search{width:100%}.rev-search{min-height:42px}",
-    ".rv-tabs{margin:0 -4px;padding:2px 4px 10px;scroll-snap-type:x proximity}.rv-tab{scroll-snap-align:start;min-height:40px;font-size:13px}",
-    ".hero{border-radius:14px;margin:2px 0 10px}.hero-in{padding:12px 12px 44px;gap:12px}.hero-poster{width:84px;border-radius:9px}",
-    ".hero-txt{gap:6px}.hero-txt h2{font-size:21px}.hero-meta{font-size:12px;gap:6px}.hero-txt .btn{padding:8px 14px;font-size:13px}",
-    ".hero-nav{right:10px;bottom:8px;top:auto}.hero-nav button{width:32px;height:32px}",
-    ".rv-chip{padding:7px 13px;min-height:34px}",
-    ".rv-two{gap:12px;margin:4px 0 16px}.rv-box{padding:10px;border-radius:14px}.rv-box h3{font-size:16px}.rv-row{padding:6px 4px}.rv-row .poster{width:40px;height:58px}",
-    ".rv-sec{font-size:18px}.rv-grid .rcard-title{font-size:12px;margin-top:6px}.rv-grid .meta{font-size:11px}.rv-grid .rchip{left:4px;bottom:4px;font-size:11px;padding:1px 6px}.rv-grid .rmine{right:4px;top:4px;font-size:10px;padding:0 6px}",
-    ".score{padding:12px 0}.rv-poster{width:110px}",
-    "}",
     ".rv-layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:24px;align-items:start}",
     "#rvMain{min-width:0}#rvSide{display:flex;flex-direction:column;gap:14px;position:sticky;top:14px}",
     ".rv-box.side{padding:14px;border-radius:14px}.rv-box.side h3{font-size:16px;margin-bottom:8px}",
     ".rv-box.side .rv-row{padding:6px 4px;gap:12px}.rv-box.side .rv-row .poster{width:46px;height:67px;border-radius:7px;font-size:16px}",
     ".rv-row.rec{align-items:flex-start}.rv-snip{font-size:12px;color:var(--t);opacity:.8;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}",
+
+    /* ---- Pagination (1 2 3 ...) ---- */
+    ".rv-pager{display:flex;justify-content:center;align-items:center;gap:6px;margin:24px auto 8px;flex-wrap:wrap}",
+    ".rv-pg{min-width:40px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--s2);font-weight:700;font-size:15px}",
+    ".rv-pg:hover:not(:disabled){border-color:var(--a)}",
+    ".rv-pg.on{background:var(--a);border-color:var(--a);color:#fff}",
+    ".rv-pg:disabled{opacity:.35;cursor:default}",
+    ".rv-gap{color:var(--m);padding:0 2px}",
+
+    /* ---- Calendar: same height for every month (based on a 5-week month like December) ---- */
+    "#grid{--base:154px;--weeks:5}",
+    "@media(max-width:960px){#grid{--base:148px}}",
+    "@media(max-width:560px){#grid{--base:68px}}",
+    "@media(max-width:380px){#grid{--base:62px}}",
+    "#grid .day,#grid .day.multi{height:calc(var(--base) * 5 / var(--weeks));min-height:0}",
+
+    /* ---- Right column on calendar page ---- */
+    "#calRight .rv-box.side{padding:14px}",
+
+    /* ---- Tablet / phone layout for the Reviews page ---- */
     "@media(max-width:900px){.rv-layout{display:flex;flex-direction:column;gap:0}#rvSide{display:contents}#rvRecent{order:1}#rvMain{order:2}#rvUpc{order:3;margin-top:8px}#rvRecent .rv-box{margin-bottom:12px}#rvRecent .rv-row:nth-child(n+5){display:none}}",
     "@media(max-width:700px){.rv-two>.rv-box{flex-basis:100%}.hero-in{gap:14px;align-items:flex-start}.hero{min-height:0}}",
-    "@media(max-width:560px){.rv-grid{grid-template-columns:repeat(3,1fr);gap:14px 9px}.rv-tab{padding:8px 13px}.hero-nav{top:auto;bottom:10px}}"
+    "@media(max-width:560px){",
+    ".rev-head{flex-direction:column;align-items:stretch;margin-bottom:10px;gap:10px}.rev-head h1{font-size:26px}",
+    ".rev-search{width:100%;min-height:44px;font-size:16px}",
+    ".rv-tabs{margin:0 -4px;padding:2px 4px 10px;scroll-snap-type:x proximity}.rv-tab{scroll-snap-align:start;min-height:40px;font-size:13px;padding:8px 13px}",
+    ".hero{border-radius:14px;margin:2px 0 10px}",
+    ".hero-in{padding:14px 12px 56px;gap:12px;align-items:center}",
+    ".hero-poster{width:96px;border-radius:9px}",
+    ".hero-txt{gap:6px}",
+    ".hero-txt h2{font-size:20px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+    ".hero-meta{font-size:12px;gap:6px}",
+    ".hero-txt .btn{padding:8px 14px;font-size:13px}",
+    ".hero-nav{left:50%;right:auto;transform:translateX(-50%);top:auto;bottom:10px}.hero-nav button{width:32px;height:32px}",
+    ".rv-chip{padding:7px 13px;min-height:38px}",
+    ".rv-two{display:none}",
+    ".rv-box{padding:10px;border-radius:14px}.rv-box h3{font-size:16px}.rv-row{padding:6px 4px}.rv-row .poster{width:40px;height:58px}",
+    ".rv-sec{font-size:18px}",
+    ".rv-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 9px}",
+    ".rv-grid .rcard-title{font-size:12px;margin-top:6px}.rv-grid .meta{font-size:11px}",
+    ".rv-grid .rchip{left:4px;bottom:4px;font-size:11px;padding:1px 6px}.rv-grid .rmine{right:4px;top:4px;font-size:10px;padding:0 6px}",
+    ".score{padding:12px 0}.rv-poster{width:110px}",
+    ".rv-pg{min-width:42px;height:42px;padding:0 10px}",
+    "}"
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -183,7 +229,7 @@
     '<input class="rev-search" id="revSearch" type="text" placeholder="Search titles or genres\u2026" autocomplete="off"></div>' +
     '<div class="rv-tabs" id="rvTabs"></div><div class="rv-layout"><div id="rvMain"><div id="rvHero"></div><div class="rv-genres" id="rvGenres"></div><div id="rvBody"></div></div><aside id="rvSide"><div id="rvRecent"></div><div id="rvUpc"></div></aside></div>';
 
-  var tab = "All", gen = "", hi = 0, timer = null, lastFk = "", shown = 0;
+  var tab = "All", gen = "", hi = 0, timer = null, lastFk = "", page = 1;
   function cols() { var w = window.innerWidth; return w <= 560 ? 3 : w <= 999 ? 4 : w <= 1279 ? 5 : w <= 1499 ? 6 : 7; }
   var avg = function (m) { return m.votes > 0 ? Number(m.avg).toFixed(1) : "\u2013"; };
   var byNew = function (a, b) { return b.date.localeCompare(a.date) || a.title.localeCompare(b.title); };
@@ -230,6 +276,32 @@
     h.append(s);
   }
 
+  /* ---- Pagination ---- */
+  function goPage(p) {
+    page = p; renderReviews();
+    var s = $q(".rv-sec"); if (s && s.scrollIntoView) s.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function pager(pages) {
+    var nav = el("nav", "rv-pager"); nav.setAttribute("aria-label", "Pages");
+    function mk(label, p, on, off) {
+      var b = el("button", "rv-pg" + (on ? " on" : ""), label);
+      b.type = "button"; b.disabled = !!off;
+      if (!off) b.onclick = function () { goPage(p); };
+      return b;
+    }
+    nav.append(mk("\u2039", page - 1, false, page <= 1));
+    var last = 0;
+    for (var i = 1; i <= pages; i++) {
+      if (i === 1 || i === pages || Math.abs(i - page) <= 1) {
+        if (last && i - last > 1) nav.append(el("span", "rv-gap", "\u2026"));
+        nav.append(mk(String(i), i, i === page, false));
+        last = i;
+      }
+    }
+    nav.append(mk("\u203a", page + 1, false, page >= pages));
+    return nav;
+  }
+
   /* ---- Recent reviews: cached, never flashes, new items slide in on top ---- */
   var RKEY = "cinecal_recent_v2", recent = [], recentReady = false, fresh = {};
   try { var rc = localStorage.getItem(RKEY); if (rc !== null) { recent = JSON.parse(rc) || []; recentReady = true; } } catch (e) {}
@@ -274,23 +346,25 @@
   }
   function paintRecent(host, filterTab, limit) {
     if (!host || !recentReady || typeof movies === "undefined") return;
-    var items = [];
+    var items = [], seenMovie = {};
     recent.forEach(function (x) {
       if (items.length >= limit) return;
+      if (seenMovie[x.movie_id]) return;            // one movie = only its latest rating
       var m = movies.find(function (v) { return v.id === x.movie_id; });
       if (!m || (filterTab && filterTab !== "All" && typeOf(m) !== filterTab)) return;
+      seenMovie[x.movie_id] = 1;
       items.push({
         key: "r" + x.rid, sig: m.title + "|" + m.poster + "|" + x.score,
         build: function () { var c = Object.assign({}, m); c._score = x.score; return recRow(c, function () { openAnywhere(m.id); }); }
       });
     });
-    reconcile(sideBox(host, "recent", "\uD83D\uDD25 Recent reviews"), items, "No reviews here yet");
+    reconcile(sideBox(host, "recent", "\uD83D\uDCDD Recent reviews"), items, "No reviews here yet");
   }
   function paintMostRated(host) {
     if (!host || typeof movies === "undefined" || !movies.length) return;
     var today = iso(new Date());
     var list = movies.filter(function (m) { return m.date <= today && m.votes > 0; })
-      .sort(function (a, b) { return b.votes - a.votes || b.avg - a.avg; }).slice(0, 6);
+      .sort(function (a, b) { return b.votes - a.votes || b.avg - a.avg; }).slice(0, 4);
     var items = list.map(function (m) {
       return {
         key: "m" + m.id, sig: m.title + "|" + m.poster + "|" + m.votes + "|" + avg(m),
@@ -304,11 +378,38 @@
         }
       };
     });
-    reconcile(sideBox(host, "most", "\uD83D\uDCAC Most rated"), items, "No ratings yet");
+    reconcile(sideBox(host, "most", "\uD83C\uDFC6 Top rated"), items, "No ratings yet");
+  }
+  /* Excited count: if your movie object uses another field name, add it here. */
+  function excOf(m) {
+    var v = m.exc != null ? m.exc : m.excited != null ? m.excited : m.excited_count != null ? m.excited_count :
+      m.excitedCount != null ? m.excitedCount : m.excitedVotes != null ? m.excitedVotes : m.excited_votes;
+    return Number(v) || 0;
+  }
+  function paintExcited(host) {
+    if (!host || typeof movies === "undefined" || !movies.length) return;
+    var today = iso(new Date());
+    var list = movies.filter(function (m) { return m.date > today && excOf(m) > 0; })
+      .sort(function (a, b) { return excOf(b) - excOf(a) || a.date.localeCompare(b.date); }).slice(0, 4);
+    reconcile(sideBox(host, "exc", "\uD83D\uDD25 Most excited"), list.map(function (m) {
+      return {
+        key: "x" + m.id, sig: m.title + "|" + m.poster + "|" + excOf(m) + "|" + m.date,
+        build: function () {
+          var b = row(m, true), s = el("div", "rv-row-s up");
+          s.innerHTML = '<svg class="fire"><use href="#fireIcon"/></svg> ' + excOf(m);
+          b.append(s); return b;
+        }
+      };
+    }), "No excited votes yet");
   }
   function paintCal() {
     var h = $q("#calRight"); if (!h) return;
-    paintRecent(h, "All", 7);
+    // create boxes in the wanted order: Excited, Recent, Top rated
+    sideBox(h, "exc", "\uD83D\uDD25 Most excited");
+    sideBox(h, "recent", "\uD83D\uDCDD Recent reviews");
+    sideBox(h, "most", "\uD83C\uDFC6 Top rated");
+    paintExcited(h);
+    paintRecent(h, "All", 4);
     paintMostRated(h);
   }
   function renderSide() {
@@ -350,7 +451,7 @@
       var n = t[0] === "All" ? rel.length : rel.filter(function (m) { return typeOf(m) === t[0]; }).length;
       var b = el("button", "rv-tab" + (tab === t[0] ? " on" : ""), t[1] + " " + t[0]);
       b.type = "button"; b.append(el("small", null, String(n)));
-      b.onclick = function () { tab = t[0]; gen = ""; hi = 0; renderReviews(); };
+      b.onclick = function () { tab = t[0]; gen = ""; hi = 0; page = 1; renderReviews(); };
       tabs.append(b);
     });
 
@@ -364,7 +465,7 @@
     if (gl.length) {
       ["All genres"].concat(gl).forEach(function (g, i) {
         var on = i === 0 ? !gen : gen === g, b = el("button", "rv-chip" + (on ? " on" : ""), g);
-        b.type = "button"; b.onclick = function () { gen = i === 0 ? "" : g; renderReviews(); };
+        b.type = "button"; b.onclick = function () { gen = i === 0 ? "" : g; page = 1; renderReviews(); };
         gbox.append(b);
       });
     }
@@ -386,19 +487,21 @@
     var newest = list.filter(function (m) { return m.date > "1900-01-01"; }).sort(byNew);
     paintHero(plain ? (rated.length ? rated.slice(0, 6) : newest.slice(0, 6)) : []);
     var fk = tab + "|" + gen + "|" + q;
-    if (fk !== lastFk) { lastFk = fk; shown = 0; }
-    var per = cols() * 3;
-    if (!shown || shown < per) shown = per;
+    if (fk !== lastFk) { lastFk = fk; page = 1; }
+
+    var sorted = list.slice().sort(function (a, b) { return a.title.localeCompare(b.title); });
+    var per = cols() * (window.innerWidth <= 560 ? 4 : 3);
+    var pages = Math.max(1, Math.ceil(sorted.length / per));
+    if (page > pages) page = pages;
+    if (page < 1) page = 1;
+
     var sec = el("h2", "rv-sec", tab === "All" ? "Everything" : icon(tab) + " " + tab);
     sec.append(el("span", "count", String(list.length)));
-    var grid = el("div", "rv-grid"), sorted = list.slice().sort(function (a, b) { return a.title.localeCompare(b.title); });
-    sorted.slice(0, shown).forEach(function (m) { grid.append(revCard(m)); });
+    var grid = el("div", "rv-grid");
+    sorted.slice((page - 1) * per, page * per).forEach(function (m) { grid.append(revCard(m)); });
     body.append(sec, grid);
-    if (sorted.length > shown) {
-      var more = el("button", "btn rv-more", "Show more \u00b7 " + (sorted.length - shown) + " more");
-      more.type = "button"; more.onclick = function () { shown += per; renderReviews(); };
-      body.append(more);
-    }
+    if (pages > 1) body.append(pager(pages));
+
     var boxes = [];
     if (plain && list.length > 3) {
       boxes.push(box("\uD83C\uDD95 Just released", newest.slice(0, 5)));
@@ -433,4 +536,3 @@
     rz = setTimeout(function () { if (cols() !== lastCols) { lastCols = cols(); if (curView === "reviews") renderReviews(); } }, 200);
   });
 })();
-
