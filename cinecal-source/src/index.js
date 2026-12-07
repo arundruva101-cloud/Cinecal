@@ -10,6 +10,12 @@ export default {
       }
 
       try {
+        // Serve from Cloudflare's edge cache first: Google Drive is only hit once per poster.
+        const cache = caches.default;
+        const cacheKey = new Request(url.origin + url.pathname, { method: "GET" });
+        const hit = await cache.match(cacheKey);
+        if (hit) return hit;
+
         const driveUrl =
           "https://drive.google.com/uc?export=view&id=" +
           encodeURIComponent(id);
@@ -26,12 +32,15 @@ export default {
           return new Response("Google Drive did not return an image", { status: 502 });
         }
 
-        return new Response(imageResponse.body, {
+        const out = new Response(imageResponse.body, {
           headers: {
             "Content-Type": contentType,
-            "Cache-Control": "public, max-age=3600"
+            // poster ids never change content, so browsers and the edge can keep them for a year
+            "Cache-Control": "public, max-age=31536000, immutable"
           }
         });
+        ctx.waitUntil(cache.put(cacheKey, out.clone()));
+        return out;
       } catch (error) {
         return new Response("Poster error: " + error.message, { status: 502 });
       }
