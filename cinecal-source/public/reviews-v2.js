@@ -2,8 +2,8 @@
    genre chips, ranked lists, poster grid, and instant poster preloading. Loaded after genre-fix.js. */
 (function () {
   "use strict";
-  var TYPES = [["Film", "\uD83C\uDFAC"], ["Series", "\uD83D\uDCFA"], ["Anime", "\uD83C\uDF65"], ["Gaming", "\uD83C\uDFAE"]];
-  var ALIAS = { film: "Film", movie: "Film", movies: "Film", series: "Series", anime: "Anime", gaming: "Gaming", game: "Gaming", games: "Gaming" };
+  var TYPES = [["Film", "\uD83C\uDFAC"], ["Web Film", "\uD83C\uDF10"], ["Series", "\uD83D\uDCFA"], ["Anime", "\uD83C\uDF65"], ["Gaming", "\uD83C\uDFAE"]];
+  var ALIAS = { film: "Film", movie: "Film", movies: "Film", "web film": "Web Film", webfilm: "Web Film", "web movie": "Web Film", "web-film": "Web Film", series: "Series", anime: "Anime", gaming: "Gaming", game: "Gaming", games: "Gaming" };
   var $q = function (s) { return document.querySelector(s); };
 
   function tagsOf(m) { return String(m.genre || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean); }
@@ -136,7 +136,29 @@
     ".rv-sec .count{font:600 12px Inter,sans-serif;color:var(--m);background:var(--s);border:1px solid var(--line);border-radius:99px;padding:1px 9px}",
     ".rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}",
     ".rv-grid .rcard{width:auto}",
-    "@media(max-width:700px){.rv-two{grid-template-columns:1fr}.hero-in{padding:16px;gap:14px;align-items:flex-start}.hero-poster{width:96px}.hero{min-height:0}}",
+    "body:not(.in-rev) #revBtn{background:linear-gradient(135deg,#f5c518,#ff8a3c);border-color:transparent;color:#1a1200;font-weight:800;box-shadow:0 0 0 0 rgba(245,197,24,.55);animation:revPulse 2.6s infinite}",
+    "body:not(.in-rev) #revBtn:hover{filter:brightness(1.08);background:linear-gradient(135deg,#f5c518,#ff8a3c)}",
+    "@keyframes revPulse{0%{box-shadow:0 0 0 0 rgba(245,197,24,.5)}70%,100%{box-shadow:0 0 0 9px rgba(245,197,24,0)}}",
+    ".rv-row-s.up{color:#ffb347;font-size:12px}",
+    ".hero-txt{flex:1}.hero-desc{display:none}",
+    "@media(max-width:560px){",
+    ".rev-head{margin-bottom:10px;gap:10px}.rev-head h1{font-size:26px}.rev-search{width:100%}.rev-search{min-height:42px}",
+    ".rv-tabs{margin:0 -4px;padding:2px 4px 10px;scroll-snap-type:x proximity}.rv-tab{scroll-snap-align:start;min-height:40px;font-size:13px}",
+    ".hero{border-radius:14px;margin:2px 0 10px}.hero-in{padding:12px 12px 44px;gap:12px}.hero-poster{width:84px;border-radius:9px}",
+    ".hero-txt{gap:6px}.hero-txt h2{font-size:21px}.hero-meta{font-size:12px;gap:6px}.hero-txt .btn{padding:8px 14px;font-size:13px}",
+    ".hero-nav{right:10px;bottom:8px;top:auto}.hero-nav button{width:32px;height:32px}",
+    ".rv-chip{padding:7px 13px;min-height:34px}",
+    ".rv-two{gap:12px;margin:4px 0 16px}.rv-box{padding:10px;border-radius:14px}.rv-box h3{font-size:16px}.rv-row{padding:6px 4px}.rv-row .poster{width:40px;height:58px}",
+    ".rv-sec{font-size:18px}.rv-grid .rcard-title{font-size:12px;margin-top:6px}.rv-grid .meta{font-size:11px}.rv-grid .rchip{left:4px;bottom:4px;font-size:11px;padding:1px 6px}.rv-grid .rmine{right:4px;top:4px;font-size:10px;padding:0 6px}",
+    ".score{padding:12px 0}.rv-poster{width:110px}",
+    "}",
+    ".rv-layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:22px;align-items:start}",
+    "#rvMain{min-width:0}#rvSide{display:flex;flex-direction:column;gap:14px;position:sticky;top:14px}",
+    ".rv-box.side{padding:11px;border-radius:14px}.rv-box.side h3{font-size:15px;margin-bottom:6px}",
+    ".rv-box.side .rv-row{padding:5px 4px;gap:10px}.rv-box.side .rv-row .poster{width:36px;height:52px;border-radius:6px;font-size:15px}",
+    ".rv-row.rec{align-items:flex-start}.rv-snip{font-size:12px;color:var(--t);opacity:.8;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}",
+    "@media(max-width:900px){.rv-layout{display:flex;flex-direction:column;gap:0}#rvSide{display:contents}#rvRecent{order:1}#rvMain{order:2}#rvUpc{order:3;margin-top:8px}#rvRecent .rv-box{margin-bottom:12px}#rvRecent .rv-row:nth-child(n+5){display:none}}",
+    "@media(max-width:700px){.rv-two{grid-template-columns:1fr}.hero-in{gap:14px;align-items:flex-start}.hero{min-height:0}}",
     "@media(max-width:560px){.rv-grid{grid-template-columns:repeat(3,1fr);gap:14px 9px}.rv-tab{padding:8px 13px}.hero-nav{top:auto;bottom:10px}}"
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -144,26 +166,31 @@
   var rv = $q("#revView");
   if (!rv) return;
   rv.innerHTML =
-    '<div class="rev-head"><div><h1>Reviews</h1><p>Pick a playlist, rate what you watched or played, and see what everyone thinks.</p></div>' +
+    '<div class="rev-head"><div><h1>Reviews</h1></div>' +
     '<input class="rev-search" id="revSearch" type="text" placeholder="Search titles or genres\u2026" autocomplete="off"></div>' +
-    '<div class="rv-tabs" id="rvTabs"></div><div id="rvHero"></div><div class="rv-genres" id="rvGenres"></div><div id="rvBody"></div>';
+    '<div class="rv-tabs" id="rvTabs"></div><div class="rv-layout"><div id="rvMain"><div id="rvHero"></div><div class="rv-genres" id="rvGenres"></div><div id="rvBody"></div></div><aside id="rvSide"><div id="rvRecent"></div><div id="rvUpc"></div></aside></div>';
 
   var tab = "All", gen = "", hi = 0, timer = null;
   var avg = function (m) { return m.votes > 0 ? Number(m.avg).toFixed(1) : "\u2013"; };
   var byNew = function (a, b) { return b.date.localeCompare(a.date) || a.title.localeCompare(b.title); };
   var byTop = function (a, b) { return b.avg - a.avg || b.votes - a.votes; };
 
-  function row(m) {
+  function row(m, upc) {
     var b = el("button", "rv-row"), t = el("div", "rv-row-t");
     b.type = "button";
-    t.append(el("b", null, m.title), el("span", null, icon(typeOf(m)) + " " + typeOf(m) + (genresOf(m)[0] ? " \u00b7 " + genresOf(m).slice(0, 2).join(", ") : "")));
+    t.append(el("b", null, m.title), el("span", null, upc ? fmt(m.date) : icon(typeOf(m)) + " " + typeOf(m) + (genresOf(m)[0] ? " \u00b7 " + genresOf(m).slice(0, 2).join(", ") : "")));
+    if (upc) {
+      b.append(pe(m), t);
+      b.onclick = function () { var d = parse(m.date); setView("calendar"); view = new Date(d.getFullYear(), d.getMonth(), 1); render(); if (typeof openDateDetails === "function") openDateDetails(m.date); };
+      return b;
+    }
     b.append(pe(m), t, el("div", "rv-row-s", "\u2605 " + avg(m)));
     b.onclick = function () { openReview(m.id); };
     return b;
   }
-  function box(title, list) {
+  function box(title, list, upc) {
     var d = el("div", "rv-box"); d.append(el("h3", null, title));
-    list.forEach(function (m) { d.append(row(m)); });
+    list.forEach(function (m) { d.append(row(m, upc)); });
     return d;
   }
   function paintHero(pool) {
@@ -189,6 +216,40 @@
     h.append(s);
   }
 
+  var recent = [];
+  function renderSide() {
+    var r = $q("#rvRecent"), u = $q("#rvUpc"), today = iso(new Date());
+    if (!r || !u) return;
+    r.replaceChildren(); u.replaceChildren();
+    var items = [];
+    recent.forEach(function (x) {
+      var m = movies.find(function (v) { return v.id === x.movie_id; });
+      if (m && (tab === "All" || typeOf(m) === tab)) items.push({ x: x, m: m });
+    });
+    items = items.slice(0, 6);
+    if (items.length) {
+      var d = el("div", "rv-box side"); d.append(el("h3", null, "\uD83D\uDD25 Recent reviews"));
+      items.forEach(function (it) {
+        var b = el("button", "rv-row rec"), t = el("div", "rv-row-t");
+        b.type = "button";
+        t.append(el("b", null, it.m.title), el("span", null, "\u2605 " + it.x.score + " \u00b7 " + (it.x.name || "Movie fan") + " \u00b7 " + ago(it.x.created)));
+        if (it.x.comment) t.append(el("div", "rv-snip", it.x.comment));
+        b.append(pe(it.m), t);
+        b.onclick = function () { openReview(it.m.id); };
+        d.append(b);
+      });
+      r.append(d);
+    }
+    var up = movies.filter(function (m) { return m.date > today && (tab === "All" || typeOf(m) === tab); })
+      .sort(function (a, b) { return a.date.localeCompare(b.date) || a.title.localeCompare(b.title); }).slice(0, 5);
+    if (up.length) { var ub = box("\uD83D\uDCC5 Upcoming", up, true); ub.classList.add("side"); u.append(ub); }
+  }
+  function loadRecent() {
+    fetch("/api/recent").then(function (r) { return r.json(); })
+      .then(function (j) { recent = (j && j.data) || []; if (curView === "reviews") renderSide(); })
+      .catch(function () {});
+  }
+
   window.renderReviews = function () {
     if (curView !== "reviews") return;
     var today = iso(new Date()), q = revQuery.trim().toLowerCase();
@@ -204,6 +265,7 @@
     });
 
     var inTab = rel.filter(function (m) { return tab === "All" || typeOf(m) === tab; });
+    renderSide();
     var gc = {};
     inTab.forEach(function (m) { genresOf(m).forEach(function (g) { gc[g] = (gc[g] || 0) + 1; }); });
     var gl = Object.keys(gc).sort(function (a, b) { return gc[b] - gc[a] || a.localeCompare(b); });
@@ -233,12 +295,14 @@
     var rated = list.filter(function (m) { return m.votes > 0; }).sort(byTop);
     var fresh = list.filter(function (m) { return m.date > "1900-01-01"; }).sort(byNew);
     paintHero(plain ? (rated.length ? rated.slice(0, 6) : fresh.slice(0, 6)) : []);
+    var boxes = [];
     if (plain && list.length > 3) {
-      var two = el("div", "rv-two");
-      two.append(box("Just released", fresh.slice(0, 5)));
-      if (rated.length) two.append(box("Top rated", rated.slice(0, 5)));
-      body.append(two);
+      boxes.push(box("\uD83C\uDD95 Just released", fresh.slice(0, 5)));
+      if (rated.length) boxes.push(box("\uD83C\uDFC6 Top rated", rated.slice(0, 5)));
+      var talked = list.filter(function (m) { return m.votes > 1; }).sort(function (a, b) { return b.votes - a.votes || b.avg - a.avg; });
+      if (talked.length > 2) boxes.push(box("\uD83D\uDCAC Most rated", talked.slice(0, 5)));
     }
+    if (boxes.length) { var two = el("div", "rv-two"); boxes.forEach(function (b) { two.append(b); }); body.append(two); }
     var sec = el("h2", "rv-sec", tab === "All" ? "Everything" : icon(tab) + " " + tab);
     sec.append(el("span", "count", String(list.length)));
     var grid = el("div", "rv-grid");
@@ -247,4 +311,19 @@
   };
   $q("#revSearch").oninput = function (ev) { revQuery = ev.target.value; renderReviews(); };
   if (curView === "reviews") renderReviews();
+  var baseView = window.setView;
+  if (typeof baseView === "function") {
+    window.setView = function () {
+      var r = baseView.apply(this, arguments);
+      document.body.classList.toggle("in-rev", curView === "reviews");
+      if (curView === "reviews") loadRecent();
+      return r;
+    };
+  }
+  document.body.classList.toggle("in-rev", curView === "reviews");
+  var baseApply = window.applyData;
+  if (typeof baseApply === "function") {
+    window.applyData = function () { var r = baseApply.apply(this, arguments); loadRecent(); return r; };
+  }
+  if (curView === "reviews") loadRecent();
 })();
