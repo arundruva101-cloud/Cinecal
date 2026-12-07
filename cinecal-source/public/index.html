@@ -113,7 +113,7 @@
 :root{--bg:#090c13;--s:#111723;--s2:#171e2d;--line:#222b3f;--t:#eef0f6;--m:#9ba5ba;--a:#e03a52;--soft:rgba(224,58,82,.16);--ok:#3ecf8e;--h:"Bricolage Grotesque",system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 Inter,system-ui,sans-serif}
 button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--a);outline-offset:2px}
-.app{max-width:1360px;margin:0 auto;padding:20px clamp(14px,3vw,32px) 40px}
+.app{max-width:1920px;margin:0 auto;padding:20px clamp(14px,3vw,32px) 40px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;font:800 24px var(--h);border:0;background:transparent;padding:0;cursor:pointer;color:var(--t)}.logo i{width:34px;height:34px;border-radius:9px;background:var(--a);display:grid;place-items:center;font-style:normal;font-size:17px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
@@ -392,6 +392,17 @@ textarea{width:100%;background:var(--s2);border:1px solid var(--line);border-rad
   #list .exc-pill small{font-size:11px}
 }
 @media(max-width:380px){.day.multi{min-height:66px}#list .poster{width:74px}#list .exc-pill{width:64px}}
+
+/* ===== v4: wider calendar page + right column (Recent reviews / Most rated) ===== */
+.side-r{display:none}
+@media(min-width:961px){.layout{grid-template-columns:400px minmax(0,1fr)}#list .poster{width:72px}#list .card b{font-size:16px}}
+@media(min-width:1200px){
+  .layout{grid-template-columns:400px minmax(0,1fr) 330px;gap:24px}
+  .side-r{display:flex;flex-direction:column;gap:14px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;scrollbar-width:none}
+  .side-r::-webkit-scrollbar{display:none}
+}
+@media(min-width:1600px){.layout{grid-template-columns:440px minmax(0,1fr) 360px;gap:26px}#list .poster{width:80px}}
+@media(max-width:960px){.layout{grid-template-columns:1fr}}
 </style></head><body>
 <div id="splash" role="status" aria-live="polite" aria-label="Loading">
   <div class="glow"></div>
@@ -434,7 +445,8 @@ setTimeout(()=>CineLoader.done(),12000);
 <!-- Account area (far right). Later: Sign up / Login menu goes here, Admin stays below it. -->
 <div class="acct" id="acct"><button class="btn" id="login">Admin</button></div></div></header>
 <div class="layout" id="calView"><aside class="side"><div id="pendBox" hidden><h2>Waiting for approval</h2><div class="list pend" id="pend"></div></div><h2>Coming up</h2><div class="list" id="list"></div></aside>
-<main class="cal"><div class="ch"><h1 id="title"></h1><div class="nav"><button class="btn" id="prev" aria-label="Previous month">‹</button><button class="btn" id="now">Today</button><button class="btn" id="next" aria-label="Next month">›</button></div></div><div class="grid" id="grid"></div></main></div>
+<main class="cal"><div class="ch"><h1 id="title"></h1><div class="nav"><button class="btn" id="prev" aria-label="Previous month">‹</button><button class="btn" id="now">Today</button><button class="btn" id="next" aria-label="Next month">›</button></div></div><div class="grid" id="grid"></div></main>
+<aside class="side-r" id="calRight" aria-label="Recent reviews and most rated"></aside></div>
 <section id="revView" hidden>
   <div class="rev-head"><div><h1>Reviews</h1><p>Rate movies that have already released and see what everyone thinks.</p></div>
   <input class="rev-search" id="revSearch" type="text" placeholder="Search movies or genres…" autocomplete="off"></div>
@@ -1071,4 +1083,4 @@ syncAddBtn();
 if(location.hash==="#reviews")setView("reviews");
 </script>
 <script src="/genre-fix.js"></script>
-<script src="/reviews-v2.js?v=1"></script></body></html>
+<script src="/reviews-v2.js?v=2"></script></body></html>
