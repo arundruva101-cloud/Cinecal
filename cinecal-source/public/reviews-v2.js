@@ -164,23 +164,20 @@
     "@keyframes recIn{from{opacity:0;transform:translateY(-16px);max-height:0}to{opacity:1;transform:none;max-height:90px}}",
     "@media(prefers-reduced-motion:reduce){.rv-new{animation:none}}",
     ".rv-grid .rcard{width:auto}",
-    /* Coming Up stretches to the full calendar + Top Picks column; only its list scrolls */
-    "@media(min-width:1200px){#calView>.side{align-self:stretch;height:auto;min-height:0;max-height:none;display:flex;flex-direction:column;overflow:hidden}#calView>.side>#list{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding-right:5px}}",
-    "#calView>.side>#list{scrollbar-width:thin}#calView>.side>#list::-webkit-scrollbar{width:6px}#calView>.side>#list::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}",
+    /* Coming Up: match the full right-hand column height (through Top Rated); scroll only the movie list */
+    "@media(min-width:1200px){#calView>.side{align-self:stretch;height:100%;min-height:0;max-height:none;display:flex;flex-direction:column;overflow:hidden}#calView>.side>#list{flex:1 1 auto;min-height:0;height:0;max-height:none;overflow-y:scroll;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 7px 0 0}}",
+    "#calView>.side>#list{scrollbar-width:auto;scrollbar-color:#64718a #171e2d}#calView>.side>#list::-webkit-scrollbar{width:10px}#calView>.side>#list::-webkit-scrollbar-track{background:#171e2d;border-radius:99px}#calView>.side>#list::-webkit-scrollbar-thumb{background:#64718a;border:2px solid #171e2d;border-radius:99px}#calView>.side>#list::-webkit-scrollbar-thumb:hover{background:#9ba5ba}",
     /* Top Picks strip in the open space below the calendar */
     ".cal-picks{margin:18px 0 0;padding:14px;background:var(--s);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}",
-    ".cal-picks-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}",
-    ".cal-picks-head h2{margin:0;font:800 18px var(--h)}.cal-picks-head p{margin:3px 0 0;color:var(--m);font-size:12px}",
-    ".cal-picks-track{display:flex;gap:12px;width:max-content;animation:calPicksMove 34s linear infinite;will-change:transform}",
-    ".cal-picks:hover .cal-picks-track{animation-play-state:paused}",
-    ".cal-pick{width:88px;flex:none;display:flex;flex-direction:column;gap:6px;text-align:left;padding:0;border:0;background:transparent;color:var(--t);cursor:pointer}",
-    ".cal-pick .poster{width:88px;height:124px;aspect-ratio:auto;border-radius:9px;overflow:hidden}",
-    ".cal-pick b{font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
-    ".cal-pick span{font-size:10px;color:#f5c518}",
-    "@keyframes calPicksMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}",
-    "@media(min-width:561px) and (max-width:1199px){#calView>.side{align-self:stretch;height:auto;display:flex;flex-direction:column;min-height:0;max-height:none;overflow:hidden}#calView>.side>#list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}}",
-    "@media(max-width:560px){.cal-picks{padding:11px;margin-top:12px}.cal-picks-head h2{font-size:16px}.cal-pick,.cal-pick .poster{width:76px}.cal-pick .poster{height:108px}.cal-picks-track{gap:9px;animation-duration:30s}}",
-    "@media(prefers-reduced-motion:reduce){.cal-picks-track{animation:none;overflow-x:auto}}",
+    ".cal-picks-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}",
+    ".cal-picks-head h2{margin:0;font:700 17px var(--h)}.cal-picks-head p{margin:2px 0 0;color:var(--m);font-size:12px}",
+    ".cal-picks-track{display:flex;flex-direction:column;gap:2px;width:100%}",
+    ".cal-pick{width:100%;flex:none;display:flex;align-items:center;gap:12px;text-align:left;padding:6px 4px;border:0;border-radius:10px;background:transparent;color:var(--t);cursor:pointer}",
+    ".cal-pick:hover{background:var(--s2)}.cal-pick .poster{width:46px;height:67px;aspect-ratio:auto;border-radius:7px;overflow:hidden}",
+    ".cal-pick b{flex:1;min-width:0;font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+    ".cal-pick span{font-size:12px;color:#f5c518;white-space:nowrap}",
+    "@media(min-width:561px) and (max-width:1199px){#calView>.side{align-self:stretch;height:auto;display:flex;flex-direction:column;min-height:0;max-height:none;overflow:hidden}#calView>.side>#list{flex:1;min-height:180px;overflow-y:scroll;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:7px}}",
+    "@media(max-width:560px){.cal-picks{padding:11px;margin-top:12px}.cal-picks-head h2{font-size:16px}.cal-pick .poster{width:42px;height:62px}.cal-picks-track{gap:2px}}",
     "body:not(.in-rev) #revBtn{background:linear-gradient(135deg,#f5c518,#ff8a3c);border-color:transparent;color:#1a1200;font-weight:800;box-shadow:0 0 0 0 rgba(245,197,24,.55);animation:revPulse 2.6s infinite}",
     "body:not(.in-rev) #revBtn:hover{filter:brightness(1.08);background:linear-gradient(135deg,#f5c518,#ff8a3c)}",
     "@keyframes revPulse{0%{box-shadow:0 0 0 0 rgba(245,197,24,.5)}70%,100%{box-shadow:0 0 0 9px rgba(245,197,24,0)}}",
@@ -188,7 +185,7 @@
     ".rv-row-s.up .fire{font-size:15px}",
     ".hero-txt{flex:1}.hero-desc{display:none}",
     ".rv-layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:24px;align-items:start}",
-    "#rvMain{min-width:0}#rvSide{display:flex;flex-direction:column;gap:14px;position:sticky;top:14px}",
+    "#rvMain{min-width:0}#rvSide{display:flex;flex-direction:column;gap:12px;position:sticky;top:8px;margin-top:-6px}",
     ".rv-box.side{padding:14px;border-radius:14px}.rv-box.side h3{font-size:16px;margin-bottom:8px}",
     ".rv-box.side .rv-row{padding:6px 4px;gap:12px}.rv-box.side .rv-row .poster{width:46px;height:67px;border-radius:7px;font-size:16px}",
     ".rv-row.rec{align-items:flex-start}.rv-snip{font-size:12px;color:var(--t);opacity:.8;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}",
@@ -458,7 +455,7 @@
       b.onclick = function () { openAnywhere(m.id); };
       return b;
     }
-    pool.concat(pool).forEach(function (m) { track.append(makePick(m)); });
+    pool.forEach(function (m) { track.append(makePick(m)); });
     viewport.append(track); host.append(head, viewport);
   }
   function byDateNew(a, b) { return b.date.localeCompare(a.date) || a.title.localeCompare(b.title); }
