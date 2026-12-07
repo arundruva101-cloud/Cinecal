@@ -50,7 +50,7 @@
   }
   var baseRender = window.render;
   if (typeof baseRender === "function") {
-    window.render = function () { var r = baseRender.apply(this, arguments); try { warm(); } catch (e) {} return r; };
+    window.render = function () { var r = baseRender.apply(this, arguments); try { warm(); } catch (e) {} try { paintSides(); } catch (e) {} return r; };
   }
   try { warm(); } catch (e) {}
 
@@ -125,7 +125,7 @@
     ".rv-chip{flex:none;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--s2);font-size:13px;font-weight:600;color:var(--m)}",
     ".rv-chip:hover{color:var(--t);border-color:var(--a)}.rv-chip.on{background:var(--soft);border-color:var(--a);color:var(--a)}",
     ".rv-two{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0 22px}.rv-two>.rv-box{flex:1 1 320px;min-width:0}",
-    "body.in-rev .app{max-width:1800px}",
+    "body.in-rev .app{max-width:1920px}",
     ".rv-box{background:var(--s);border:1px solid var(--line);border-radius:16px;padding:14px}",
     ".rv-box h3{margin:0 0 10px;font:700 17px var(--h)}",
     ".rv-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:7px;border-radius:10px;background:transparent;border:0;color:var(--t)}",
@@ -135,7 +135,19 @@
     ".rv-row-t span{font-size:12px;color:var(--m)}.rv-row-s{font-weight:700;color:#f5c518;white-space:nowrap}",
     ".rv-sec{display:flex;align-items:center;gap:8px;margin:6px 2px 12px;font:700 20px var(--h)}",
     ".rv-sec .count{font:600 12px Inter,sans-serif;color:var(--m);background:var(--s);border:1px solid var(--line);border-radius:99px;padding:1px 9px}",
-    ".rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}",
+    ".rv-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:22px 16px}",
+    "@media(max-width:1499px){.rv-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}",
+    "@media(max-width:1279px){.rv-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}",
+    "@media(max-width:999px){.rv-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}",
+    ".rv-grid .rcard-title{font-size:15px}",
+    ".rv-more{display:flex;margin:22px auto 6px;padding:11px 26px}",
+    ".rv-grid+.rv-two,.rv-more+.rv-two{margin-top:30px}",
+    ".rv-none{color:var(--m);font-size:13px;padding:8px 4px}",
+    ".rv-list{display:flex;flex-direction:column}",
+    ".rv-row.rec2{align-items:center}.rv-row.rec2 .rv-row-t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}",
+    ".rv-new{animation:recIn .55s cubic-bezier(.22,.8,.25,1) both;overflow:hidden}",
+    "@keyframes recIn{from{opacity:0;transform:translateY(-16px);max-height:0}to{opacity:1;transform:none;max-height:90px}}",
+    "@media(prefers-reduced-motion:reduce){.rv-new{animation:none}}",
     ".rv-grid .rcard{width:auto}",
     "body:not(.in-rev) #revBtn{background:linear-gradient(135deg,#f5c518,#ff8a3c);border-color:transparent;color:#1a1200;font-weight:800;box-shadow:0 0 0 0 rgba(245,197,24,.55);animation:revPulse 2.6s infinite}",
     "body:not(.in-rev) #revBtn:hover{filter:brightness(1.08);background:linear-gradient(135deg,#f5c518,#ff8a3c)}",
@@ -153,10 +165,10 @@
     ".rv-sec{font-size:18px}.rv-grid .rcard-title{font-size:12px;margin-top:6px}.rv-grid .meta{font-size:11px}.rv-grid .rchip{left:4px;bottom:4px;font-size:11px;padding:1px 6px}.rv-grid .rmine{right:4px;top:4px;font-size:10px;padding:0 6px}",
     ".score{padding:12px 0}.rv-poster{width:110px}",
     "}",
-    ".rv-layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:22px;align-items:start}",
+    ".rv-layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:24px;align-items:start}",
     "#rvMain{min-width:0}#rvSide{display:flex;flex-direction:column;gap:14px;position:sticky;top:14px}",
-    ".rv-box.side{padding:11px;border-radius:14px}.rv-box.side h3{font-size:15px;margin-bottom:6px}",
-    ".rv-box.side .rv-row{padding:5px 4px;gap:10px}.rv-box.side .rv-row .poster{width:36px;height:52px;border-radius:6px;font-size:15px}",
+    ".rv-box.side{padding:14px;border-radius:14px}.rv-box.side h3{font-size:16px;margin-bottom:8px}",
+    ".rv-box.side .rv-row{padding:6px 4px;gap:12px}.rv-box.side .rv-row .poster{width:46px;height:67px;border-radius:7px;font-size:16px}",
     ".rv-row.rec{align-items:flex-start}.rv-snip{font-size:12px;color:var(--t);opacity:.8;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}",
     "@media(max-width:900px){.rv-layout{display:flex;flex-direction:column;gap:0}#rvSide{display:contents}#rvRecent{order:1}#rvMain{order:2}#rvUpc{order:3;margin-top:8px}#rvRecent .rv-box{margin-bottom:12px}#rvRecent .rv-row:nth-child(n+5){display:none}}",
     "@media(max-width:700px){.rv-two>.rv-box{flex-basis:100%}.hero-in{gap:14px;align-items:flex-start}.hero{min-height:0}}",
@@ -171,7 +183,8 @@
     '<input class="rev-search" id="revSearch" type="text" placeholder="Search titles or genres\u2026" autocomplete="off"></div>' +
     '<div class="rv-tabs" id="rvTabs"></div><div class="rv-layout"><div id="rvMain"><div id="rvHero"></div><div class="rv-genres" id="rvGenres"></div><div id="rvBody"></div></div><aside id="rvSide"><div id="rvRecent"></div><div id="rvUpc"></div></aside></div>';
 
-  var tab = "All", gen = "", hi = 0, timer = null;
+  var tab = "All", gen = "", hi = 0, timer = null, lastFk = "", shown = 0;
+  function cols() { var w = window.innerWidth; return w <= 560 ? 3 : w <= 999 ? 4 : w <= 1279 ? 5 : w <= 1499 ? 6 : 7; }
   var avg = function (m) { return m.votes > 0 ? Number(m.avg).toFixed(1) : "\u2013"; };
   var byNew = function (a, b) { return b.date.localeCompare(a.date) || a.title.localeCompare(b.title); };
   var byTop = function (a, b) { return b.avg - a.avg || b.votes - a.votes; };
@@ -217,37 +230,113 @@
     h.append(s);
   }
 
-  var recent = [];
+  /* ---- Recent reviews: cached, never flashes, new items slide in on top ---- */
+  var RKEY = "cinecal_recent_v2", recent = [], recentReady = false, fresh = {};
+  try { var rc = localStorage.getItem(RKEY); if (rc !== null) { recent = JSON.parse(rc) || []; recentReady = true; } } catch (e) {}
+
+  function openAnywhere(id) {
+    if (curView !== "reviews") setView("reviews");
+    openReview(id);
+  }
+  function sideBox(host, key, title) {
+    var b = host.querySelector('[data-box="' + key + '"]');
+    if (!b) {
+      b = el("div", "rv-box side"); b.dataset.box = key;
+      b.append(el("h3", null, title), el("div", "rv-list"), el("div", "rv-none"));
+      host.append(b);
+    }
+    return b;
+  }
+  function reconcile(box, items, noneText) {
+    var listEl = box.querySelector(".rv-list"), old = {}, want = {}, prev = null;
+    Array.prototype.forEach.call(listEl.children, function (c) { old[c.dataset.k] = c; });
+    items.forEach(function (it) { want[it.key] = 1; });
+    Object.keys(old).forEach(function (k) { if (!want[k]) old[k].remove(); });
+    items.forEach(function (it) {
+      var n = old[it.key];
+      if (n && n.dataset.sig !== it.sig) { var r = it.build(); r.dataset.k = it.key; r.dataset.sig = it.sig; n.replaceWith(r); n = r; }
+      else if (!n) { n = it.build(); n.dataset.k = it.key; n.dataset.sig = it.sig; if (fresh[it.key]) n.classList.add("rv-new"); }
+      var ref = prev ? prev.nextSibling : listEl.firstChild;
+      if (n !== ref) listEl.insertBefore(n, ref);
+      prev = n;
+    });
+    var none = box.querySelector(".rv-none");
+    none.textContent = items.length ? "" : noneText;
+    none.hidden = !!items.length;
+  }
+  function recRow(m, onOpen) {
+    var b = el("button", "rv-row rec2"), t = el("div", "rv-row-t");
+    b.type = "button";
+    t.append(el("b", null, m.title));
+    b.append(pe(m), t, el("div", "rv-row-s", "\u2605 " + m._score));
+    b.onclick = onOpen;
+    return b;
+  }
+  function paintRecent(host, filterTab, limit) {
+    if (!host || !recentReady || typeof movies === "undefined") return;
+    var items = [];
+    recent.forEach(function (x) {
+      if (items.length >= limit) return;
+      var m = movies.find(function (v) { return v.id === x.movie_id; });
+      if (!m || (filterTab && filterTab !== "All" && typeOf(m) !== filterTab)) return;
+      items.push({
+        key: "r" + x.rid, sig: m.title + "|" + m.poster + "|" + x.score,
+        build: function () { var c = Object.assign({}, m); c._score = x.score; return recRow(c, function () { openAnywhere(m.id); }); }
+      });
+    });
+    reconcile(sideBox(host, "recent", "\uD83D\uDD25 Recent reviews"), items, "No reviews here yet");
+  }
+  function paintMostRated(host) {
+    if (!host || typeof movies === "undefined" || !movies.length) return;
+    var today = iso(new Date());
+    var list = movies.filter(function (m) { return m.date <= today && m.votes > 0; })
+      .sort(function (a, b) { return b.votes - a.votes || b.avg - a.avg; }).slice(0, 6);
+    var items = list.map(function (m) {
+      return {
+        key: "m" + m.id, sig: m.title + "|" + m.poster + "|" + m.votes + "|" + avg(m),
+        build: function () {
+          var b = el("button", "rv-row"), t = el("div", "rv-row-t");
+          b.type = "button";
+          t.append(el("b", null, m.title), el("span", null, m.votes + (m.votes === 1 ? " rating" : " ratings")));
+          b.append(pe(m), t, el("div", "rv-row-s", "\u2605 " + avg(m)));
+          b.onclick = function () { openAnywhere(m.id); };
+          return b;
+        }
+      };
+    });
+    reconcile(sideBox(host, "most", "\uD83D\uDCAC Most rated"), items, "No ratings yet");
+  }
+  function paintCal() {
+    var h = $q("#calRight"); if (!h) return;
+    paintRecent(h, "All", 7);
+    paintMostRated(h);
+  }
   function renderSide() {
     var r = $q("#rvRecent"), u = $q("#rvUpc"), today = iso(new Date());
     if (!r || !u) return;
-    r.replaceChildren(); u.replaceChildren();
-    var items = [];
-    recent.forEach(function (x) {
-      var m = movies.find(function (v) { return v.id === x.movie_id; });
-      if (m && (tab === "All" || typeOf(m) === tab)) items.push({ x: x, m: m });
-    });
-    items = items.slice(0, 6);
-    if (items.length) {
-      var d = el("div", "rv-box side"); d.append(el("h3", null, "\uD83D\uDD25 Recent reviews"));
-      items.forEach(function (it) {
-        var b = el("button", "rv-row rec"), t = el("div", "rv-row-t");
-        b.type = "button";
-        t.append(el("b", null, it.m.title), el("span", null, "\u2605 " + it.x.score + " \u00b7 " + (it.x.name || "Movie fan") + " \u00b7 " + ago(it.x.created)));
-        if (it.x.comment) t.append(el("div", "rv-snip", it.x.comment));
-        b.append(pe(it.m), t);
-        b.onclick = function () { openReview(it.m.id); };
-        d.append(b);
-      });
-      r.append(d);
-    }
+    paintRecent(r, tab, 8);
     var up = movies.filter(function (m) { return m.date > today && (tab === "All" || typeOf(m) === tab); })
-      .sort(function (a, b) { return a.date.localeCompare(b.date) || a.title.localeCompare(b.title); }).slice(0, 5);
-    if (up.length) { var ub = box("\uD83D\uDCC5 Upcoming", up, true); ub.classList.add("side"); u.append(ub); }
+      .sort(function (a, b) { return a.date.localeCompare(b.date) || a.title.localeCompare(b.title); }).slice(0, 6);
+    reconcile(sideBox(u, "upc", "\uD83D\uDCC5 Upcoming"), up.map(function (m) {
+      return { key: "u" + m.id, sig: m.title + "|" + m.poster + "|" + m.date, build: function () { return row(m, true); } };
+    }), "Nothing upcoming here yet");
+  }
+  function paintSides() {
+    paintCal();
+    if (curView === "reviews") renderSide();
   }
   function loadRecent() {
     fetch("/api/recent").then(function (r) { return r.json(); })
-      .then(function (j) { recent = (j && j.data) || []; if (curView === "reviews") renderSide(); })
+      .then(function (j) {
+        var data = (j && j.data) || [], had = {};
+        recent.forEach(function (x) { had[x.rid] = 1; });
+        if (recentReady) data.forEach(function (x) {
+          if (!had[x.rid]) { fresh["r" + x.rid] = 1; setTimeout(function () { delete fresh["r" + x.rid]; }, 2500); }
+        });
+        recent = data; recentReady = true;
+        try { localStorage.setItem(RKEY, JSON.stringify(data)); } catch (e) {}
+        paintSides();
+      })
       .catch(function () {});
   }
 
@@ -294,21 +383,30 @@
     }
     var plain = !q && !gen;
     var rated = list.filter(function (m) { return m.votes > 0; }).sort(byTop);
-    var fresh = list.filter(function (m) { return m.date > "1900-01-01"; }).sort(byNew);
-    paintHero(plain ? (rated.length ? rated.slice(0, 6) : fresh.slice(0, 6)) : []);
+    var newest = list.filter(function (m) { return m.date > "1900-01-01"; }).sort(byNew);
+    paintHero(plain ? (rated.length ? rated.slice(0, 6) : newest.slice(0, 6)) : []);
+    var fk = tab + "|" + gen + "|" + q;
+    if (fk !== lastFk) { lastFk = fk; shown = 0; }
+    var per = cols() * 3;
+    if (!shown || shown < per) shown = per;
+    var sec = el("h2", "rv-sec", tab === "All" ? "Everything" : icon(tab) + " " + tab);
+    sec.append(el("span", "count", String(list.length)));
+    var grid = el("div", "rv-grid"), sorted = list.slice().sort(function (a, b) { return a.title.localeCompare(b.title); });
+    sorted.slice(0, shown).forEach(function (m) { grid.append(revCard(m)); });
+    body.append(sec, grid);
+    if (sorted.length > shown) {
+      var more = el("button", "btn rv-more", "Show more \u00b7 " + (sorted.length - shown) + " more");
+      more.type = "button"; more.onclick = function () { shown += per; renderReviews(); };
+      body.append(more);
+    }
     var boxes = [];
     if (plain && list.length > 3) {
-      boxes.push(box("\uD83C\uDD95 Just released", fresh.slice(0, 5)));
+      boxes.push(box("\uD83C\uDD95 Just released", newest.slice(0, 5)));
       if (rated.length) boxes.push(box("\uD83C\uDFC6 Top rated", rated.slice(0, 5)));
       var talked = list.filter(function (m) { return m.votes > 1; }).sort(function (a, b) { return b.votes - a.votes || b.avg - a.avg; });
       if (talked.length > 2) boxes.push(box("\uD83D\uDCAC Most rated", talked.slice(0, 5)));
     }
     if (boxes.length) { var two = el("div", "rv-two"); boxes.forEach(function (b) { two.append(b); }); body.append(two); }
-    var sec = el("h2", "rv-sec", tab === "All" ? "Everything" : icon(tab) + " " + tab);
-    sec.append(el("span", "count", String(list.length)));
-    var grid = el("div", "rv-grid");
-    list.slice().sort(function (a, b) { return a.title.localeCompare(b.title); }).forEach(function (m) { grid.append(revCard(m)); });
-    body.append(sec, grid);
   };
   $q("#revSearch").oninput = function (ev) { revQuery = ev.target.value; renderReviews(); };
   if (curView === "reviews") renderReviews();
@@ -317,7 +415,7 @@
     window.setView = function () {
       var r = baseView.apply(this, arguments);
       document.body.classList.toggle("in-rev", curView === "reviews");
-      if (curView === "reviews") loadRecent();
+      loadRecent(); paintSides();
       return r;
     };
   }
@@ -326,6 +424,13 @@
   if (typeof baseApply === "function") {
     window.applyData = function () { var r = baseApply.apply(this, arguments); loadRecent(); return r; };
   }
-  if (curView === "reviews") loadRecent();
+  loadRecent();
+  setInterval(function () { if (!document.hidden) loadRecent(); }, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) loadRecent(); });
+  var rz = null, lastCols = cols();
+  window.addEventListener("resize", function () {
+    clearTimeout(rz);
+    rz = setTimeout(function () { if (cols() !== lastCols) { lastCols = cols(); if (curView === "reviews") renderReviews(); } }, 200);
+  });
 })();
 
