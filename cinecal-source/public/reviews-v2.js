@@ -328,3 +328,4 @@
   }
   if (curView === "reviews") loadRecent();
 })();
+
