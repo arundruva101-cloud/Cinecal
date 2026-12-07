@@ -404,6 +404,30 @@ textarea{width:100%;background:var(--s2);border:1px solid var(--line);border-rad
   .side-r{display:flex;flex-direction:column;gap:14px;position:static;max-height:none;overflow:visible;grid-column:1/-1;min-width:0}
 }
 @media(min-width:1600px){.layout{grid-template-columns:440px minmax(0,1fr) 360px;gap:26px}#list .poster{width:94px;height:141px;aspect-ratio:2/3}}
+/* ===== v5: larger desktop Coming up cards + independent scrolling ===== */
+@media(min-width:961px){
+  #list{max-height:calc(100vh - 230px);overflow-y:auto;overflow-x:hidden;padding:4px 8px 4px 2px;gap:14px;overscroll-behavior:contain;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}
+  #list .up-item{border-radius:16px}
+  #list .card{padding:14px;gap:16px;align-items:center}
+  #list .poster{width:132px;height:198px;aspect-ratio:2/3;border-radius:11px}
+  #list .card b{font-size:19px;line-height:1.3}
+  #list .meta{font-size:15px;line-height:1.45;margin-top:4px}
+  #list .tag{font-size:14px;padding:4px 12px;margin-top:9px}
+  #list .exc-pill{width:82px;font-size:18px;gap:4px}
+  #list .exc-pill .fire{font-size:30px}
+  #list .exc-pill small{font-size:12px}
+  /* Single-poster calendar days: put the excitement/fire count in a footer below the poster */
+  .day:not(.multi) .movie-tile.has-exc{display:flex;flex-direction:column}
+  .day:not(.multi) .movie-tile.has-exc>.poster{flex:1 1 0;height:auto;min-height:0}
+  .day:not(.multi) .movie-tile.has-exc:after{inset:35% 0 17px}
+  .day:not(.multi) .movie-tile.has-exc .movie-tile-title{bottom:20px}
+  .day:not(.multi) .movie-tile.has-exc .movie-tile-foot{position:relative;z-index:5;flex:none;height:17px;display:flex;align-items:center;justify-content:center;background:var(--s2)}
+  .day:not(.multi) .movie-tile.has-exc .movie-tile-exc{position:static;transform:none;padding:0 5px;border:0;background:transparent;font-size:11px;line-height:1.2}
+}
+@media(min-width:1400px){
+  #list .poster{width:144px;height:216px}
+  #list .card b{font-size:20px}
+}
 @media(max-width:960px){.layout{grid-template-columns:1fr}.side-r{order:3;grid-column:1/-1}}
 </style></head><body>
 <div id="splash" role="status" aria-live="polite" aria-label="Loading">
@@ -609,7 +633,7 @@ function render(){
         const tile=el("div","movie-tile"),p=pe(m),label=el("span","movie-tile-title",m.title);
         p.title=m.title;tile.title=m.title;tile.append(p,label);
         if(multi){if(anyExc){const f=el("span","movie-tile-foot");if(m.excited>0)f.append(excBadge("movie-tile-exc",m.excited));tile.append(f)}}
-        else if(m.excited>0)tile.append(excBadge("movie-tile-exc",m.excited));
+        else if(m.excited>0){tile.classList.add("has-exc");const f=el("span","movie-tile-foot");f.append(excBadge("movie-tile-exc",m.excited));tile.append(f)}
         if(ms.length>cap&&index===cap-1)tile.append(el("span","movie-tile-more","+"+(ms.length-(cap-1))));
         t.append(tile);
       });
