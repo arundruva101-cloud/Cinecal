@@ -120,7 +120,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 .btn{border:1px solid var(--line);background:var(--s);border-radius:10px;padding:9px 16px;font-weight:600}.btn:hover{background:var(--s2)}
 .btn.p{background:var(--a);border-color:var(--a);color:#fff}.btn.sm{padding:6px 12px;font-size:13px}.btn.d{color:var(--a);margin-right:auto}
 .badge{font-size:13px;color:var(--ok);font-weight:600;align-self:center}
-.layout{display:grid;grid-template-columns:360px 1fr;gap:22px;align-items:start}
+.layout{display:grid;grid-template-columns:360px 1fr;gap:22px;align-items:stretch}
 .side{background:var(--s);border:1px solid var(--line);border-radius:18px;padding:16px;max-height:calc(100vh - 32px);overflow:auto}
 .side h2{font:700 17px var(--h);margin:0 2px 10px}.side h2~h2,.pend+h2{margin-top:20px}
 .list{display:flex;flex-direction:column;gap:10px}
@@ -397,7 +397,7 @@ textarea{width:100%;background:var(--s2);border:1px solid var(--line);border-rad
 .side-r{display:none}
 @media(min-width:961px){.layout{grid-template-columns:400px minmax(0,1fr)}#list .poster{width:72px}#list .card b{font-size:16px}}
 @media(min-width:1200px){
-  .layout{grid-template-columns:400px minmax(0,1fr) 330px;gap:24px}
+  .layout{grid-template-columns:400px minmax(0,1fr) 330px;gap:24px;align-items:stretch}
   .side-r{display:flex;flex-direction:column;gap:14px;position:sticky;top:16px;max-height:none;overflow:visible;min-width:0}
 }
 @media(max-width:1199px){
