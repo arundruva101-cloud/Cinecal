@@ -124,7 +124,8 @@
     ".rv-genres{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.rv-genres::-webkit-scrollbar{display:none}",
     ".rv-chip{flex:none;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--s2);font-size:13px;font-weight:600;color:var(--m)}",
     ".rv-chip:hover{color:var(--t);border-color:var(--a)}.rv-chip.on{background:var(--soft);border-color:var(--a);color:var(--a)}",
-    ".rv-two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:8px 0 22px}",
+    ".rv-two{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0 22px}.rv-two>.rv-box{flex:1 1 320px;min-width:0}",
+    "body.in-rev .app{max-width:1800px}",
     ".rv-box{background:var(--s);border:1px solid var(--line);border-radius:16px;padding:14px}",
     ".rv-box h3{margin:0 0 10px;font:700 17px var(--h)}",
     ".rv-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:7px;border-radius:10px;background:transparent;border:0;color:var(--t)}",
@@ -158,7 +159,7 @@
     ".rv-box.side .rv-row{padding:5px 4px;gap:10px}.rv-box.side .rv-row .poster{width:36px;height:52px;border-radius:6px;font-size:15px}",
     ".rv-row.rec{align-items:flex-start}.rv-snip{font-size:12px;color:var(--t);opacity:.8;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}",
     "@media(max-width:900px){.rv-layout{display:flex;flex-direction:column;gap:0}#rvSide{display:contents}#rvRecent{order:1}#rvMain{order:2}#rvUpc{order:3;margin-top:8px}#rvRecent .rv-box{margin-bottom:12px}#rvRecent .rv-row:nth-child(n+5){display:none}}",
-    "@media(max-width:700px){.rv-two{grid-template-columns:1fr}.hero-in{gap:14px;align-items:flex-start}.hero{min-height:0}}",
+    "@media(max-width:700px){.rv-two>.rv-box{flex-basis:100%}.hero-in{gap:14px;align-items:flex-start}.hero{min-height:0}}",
     "@media(max-width:560px){.rv-grid{grid-template-columns:repeat(3,1fr);gap:14px 9px}.rv-tab{padding:8px 13px}.hero-nav{top:auto;bottom:10px}}"
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
