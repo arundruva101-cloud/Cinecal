@@ -164,6 +164,23 @@
     "@keyframes recIn{from{opacity:0;transform:translateY(-16px);max-height:0}to{opacity:1;transform:none;max-height:90px}}",
     "@media(prefers-reduced-motion:reduce){.rv-new{animation:none}}",
     ".rv-grid .rcard{width:auto}",
+    /* Calendar side panels: fixed matching height; scroll only inside each list */
+    "@media(min-width:1200px){#calView>.side{height:340px;min-height:340px;max-height:340px;display:flex;flex-direction:column;overflow:hidden}#calView>.side>#list{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding-right:5px}#calRight .rv-box.side{height:340px;min-height:340px;max-height:340px;overflow:hidden;display:flex;flex-direction:column}#calRight .rv-box.side .rv-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}}",
+    "#calView>.side>#list{scrollbar-width:thin}#calView>.side>#list::-webkit-scrollbar,#calRight .rv-box.side .rv-list::-webkit-scrollbar{width:6px}#calView>.side>#list::-webkit-scrollbar-thumb,#calRight .rv-box.side .rv-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}",
+    /* Top Picks strip in the open space below the calendar */
+    ".cal-picks{margin:18px 0 0;padding:14px;background:var(--s);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}",
+    ".cal-picks-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}",
+    ".cal-picks-head h2{margin:0;font:800 18px var(--h)}.cal-picks-head p{margin:3px 0 0;color:var(--m);font-size:12px}",
+    ".cal-picks-track{display:flex;gap:12px;width:max-content;animation:calPicksMove 34s linear infinite;will-change:transform}",
+    ".cal-picks:hover .cal-picks-track{animation-play-state:paused}",
+    ".cal-pick{width:88px;flex:none;display:flex;flex-direction:column;gap:6px;text-align:left;padding:0;border:0;background:transparent;color:var(--t);cursor:pointer}",
+    ".cal-pick .poster{width:88px;height:124px;aspect-ratio:auto;border-radius:9px;overflow:hidden}",
+    ".cal-pick b{font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+    ".cal-pick span{font-size:10px;color:#f5c518}",
+    "@keyframes calPicksMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}",
+    "@media(max-width:1199px){#calView>.side{height:320px;min-height:320px;max-height:320px;display:flex;flex-direction:column;overflow:hidden}#calView>.side>#list{flex:1;min-height:0;max-height:none;overflow-y:auto}#calRight .rv-box.side{height:320px;min-height:320px;max-height:320px;overflow:hidden;display:flex;flex-direction:column}#calRight .rv-box.side .rv-list{flex:1;min-height:0;overflow-y:auto}}",
+    "@media(max-width:560px){.cal-picks{padding:11px;margin-top:12px}.cal-picks-head h2{font-size:16px}.cal-pick,.cal-pick .poster{width:76px}.cal-pick .poster{height:108px}.cal-picks-track{gap:9px;animation-duration:30s}}",
+    "@media(prefers-reduced-motion:reduce){.cal-picks-track{animation:none;overflow-x:auto}}",
     "body:not(.in-rev) #revBtn{background:linear-gradient(135deg,#f5c518,#ff8a3c);border-color:transparent;color:#1a1200;font-weight:800;box-shadow:0 0 0 0 rgba(245,197,24,.55);animation:revPulse 2.6s infinite}",
     "body:not(.in-rev) #revBtn:hover{filter:brightness(1.08);background:linear-gradient(135deg,#f5c518,#ff8a3c)}",
     "@keyframes revPulse{0%{box-shadow:0 0 0 0 rgba(245,197,24,.5)}70%,100%{box-shadow:0 0 0 9px rgba(245,197,24,0)}}",
@@ -406,7 +423,47 @@
       };
     }), "No excited votes yet");
   }
+  var calPicksSig = "";
+  function paintCalendarPicks() {
+    var cal = $q("#calView .cal");
+    if (!cal || typeof movies === "undefined") return;
+    var host = cal.querySelector(".cal-picks");
+    if (!host) {
+      host = el("section", "cal-picks");
+      host.setAttribute("aria-label", "Top Picks — Rate and Review");
+      cal.appendChild(host);
+    }
+    var today = iso(new Date());
+    var pool = movies.filter(function (m) { return m.date <= today && m.poster; })
+      .sort(function (a, b) { return (b.votes || 0) - (a.votes || 0) || (b.avg || 0) - (a.avg || 0) || byDateNew(a, b); })
+      .slice(0, 6);
+    if (!pool.length) {
+      host.innerHTML = '<div class="cal-picks-head"><div><h2>✨ Top Picks</h2><p>Rate &amp; Review your favourite movies</p></div></div><div class="rv-none">Released movie posters will appear here.</div>';
+      return;
+    }
+    var sig = pool.map(function (m) { return m.id + ":" + m.poster + ":" + m.votes + ":" + m.avg; }).join("|");
+    if (sig === calPicksSig && host.querySelector(".cal-picks-track")) return;
+    calPicksSig = sig;
+    host.replaceChildren();
+    var head = el("div", "cal-picks-head"), label = el("div");
+    label.append(el("h2", null, "✨ Top Picks"), el("p", null, "Rate & Review · Six featured movies"));
+    var action = el("button", "btn p", "★ Rate & Review"); action.type = "button";
+    action.onclick = function () { setView("reviews"); };
+    head.append(label, action);
+    var viewport = el("div", "cal-picks-viewport"), track = el("div", "cal-picks-track");
+    function makePick(m) {
+      var b = el("button", "cal-pick"); b.type = "button"; b.append(pe(m));
+      b.append(el("b", null, m.title), el("span", null, "★ " + avg(m) + " · Rate"));
+      b.onclick = function () { openAnywhere(m.id); };
+      return b;
+    }
+    pool.concat(pool).forEach(function (m) { track.append(makePick(m)); });
+    viewport.append(track); host.append(head, viewport);
+  }
+  function byDateNew(a, b) { return b.date.localeCompare(a.date) || a.title.localeCompare(b.title); }
+
   function paintCal() {
+    paintCalendarPicks();
     var h = $q("#calRight"); if (!h) return;
     // create boxes in the wanted order: Excited, Recent, Top rated
     sideBox(h, "exc", "\uD83D\uDD25 Most excited");
