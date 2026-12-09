@@ -450,14 +450,28 @@ body.srch-lock{overflow:hidden}
 .srch-item .meta{font-size:13px}
 .srch-note{padding:22px 14px;text-align:center;color:var(--m);font-size:14px}
 @media(max-width:560px){
-  .srch-top{display:inline-grid;margin-left:auto}
-  .srch-nav{display:none}
-  body.in-rev .srch-top{display:none}
+  /* Search button lives inside the calendar header (next to month/year), same as desktop */
+  .srch-top{display:none!important}
+  .srch-nav{display:inline-grid;width:36px;height:34px}
+  .nav .srch-nav svg{width:16px;height:16px}
+  /* Top bar: logo + Reviews + Suggest + Admin all on ONE line */
+  header{flex-wrap:nowrap;gap:6px;margin-bottom:8px;align-items:center}
+  .logo{font-size:15px;gap:5px;flex:none}
+  .logo i{width:22px;height:22px;border-radius:6px;font-size:12px}
+  .acts{flex-wrap:nowrap;gap:4px;margin-left:auto;align-items:center;min-width:0}
+  .acts .btn{padding:6px 8px;font-size:12px;border-radius:8px;white-space:nowrap}
+  .acts .badge{font-size:11px}
+  .acct{margin-left:0;padding-left:0;border-left:0}
   .srch-ov{padding:10px;align-items:stretch}
   .srch-box{max-height:none;border-radius:16px}
   .srch-res{flex:1}
   .srch-item .poster{width:48px;height:72px}
   .app{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){
+  .logo{font-size:14px}
+  .acts{gap:3px}
+  .acts .btn{padding:6px 6px;font-size:11px}
 }
 </style></head><body>
 <div id="splash" role="status" aria-live="polite" aria-label="Loading">
