@@ -429,6 +429,36 @@ textarea{width:100%;background:var(--s2);border:1px solid var(--line);border-rad
   #list .card b{font-size:20px}
 }
 @media(max-width:960px){.layout{grid-template-columns:1fr}.side-r{order:3;grid-column:1/-1}}
+
+/* ===== v6: search, phone page-scroll ===== */
+.icon-btn{display:inline-grid;place-items:center;padding:0;width:40px;height:38px}
+.icon-btn svg,.srch-bar>svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.srch-top{display:none}
+body.srch-lock{overflow:hidden}
+.srch-ov{position:fixed;inset:0;z-index:30;display:none;align-items:flex-start;justify-content:center;padding:clamp(12px,9vh,90px) 16px 16px;background:rgba(3,5,9,.82);backdrop-filter:blur(8px)}
+.srch-ov.open{display:flex}
+.srch-box{width:min(620px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--s);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.srch-bar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--m)}
+.srch-bar input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--t);font-size:17px;padding:6px 0;-webkit-appearance:none;appearance:none}
+.srch-bar input::-webkit-search-cancel-button{display:none}
+.srch-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--s2);color:var(--t)}
+.srch-res{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px}
+.srch-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px;border:0;border-radius:12px;background:transparent;color:var(--t)}
+.srch-item:hover,.srch-item:focus-visible{background:var(--s2)}
+.srch-item .poster{flex:none;width:52px;height:78px;aspect-ratio:2/3;border-radius:8px;font-size:20px}
+.srch-item b{display:block;font-weight:600;line-height:1.3}
+.srch-item .meta{font-size:13px}
+.srch-note{padding:22px 14px;text-align:center;color:var(--m);font-size:14px}
+@media(max-width:560px){
+  .srch-top{display:inline-grid;margin-left:auto}
+  .srch-nav{display:none}
+  body.in-rev .srch-top{display:none}
+  .srch-ov{padding:10px;align-items:stretch}
+  .srch-box{max-height:none;border-radius:16px}
+  .srch-res{flex:1}
+  .srch-item .poster{width:48px;height:72px}
+  .app{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+}
 </style></head><body>
 <div id="splash" role="status" aria-live="polite" aria-label="Loading">
   <div class="glow"></div>
@@ -464,6 +494,7 @@ setTimeout(()=>CineLoader.done(),12000);
 </defs></svg>
 <div class="app">
 <header><button class="logo" id="homeLogo" type="button" aria-label="CineCal home — go to today"><i>🎬</i>CineCal</button>
+<button class="btn icon-btn srch-top" id="searchTop" type="button" aria-label="Search upcoming movies"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></button>
 <div class="acts"><span class="badge" id="badge" hidden>Admin mode</span>
 <button class="btn" id="imp" hidden>Import backup</button><input type="file" id="impf" accept=".json" hidden>
 <button class="btn" id="revBtn">★ Reviews</button>
@@ -471,7 +502,7 @@ setTimeout(()=>CineLoader.done(),12000);
 <!-- Account area (far right). Later: Sign up / Login menu goes here, Admin stays below it. -->
 <div class="acct" id="acct"><button class="btn" id="login">Admin</button></div></div></header>
 <div class="layout" id="calView"><aside class="side"><div id="pendBox" hidden><h2>Waiting for approval</h2><div class="list pend" id="pend"></div></div><h2>Coming up</h2><div class="list" id="list"></div></aside>
-<main class="cal"><div class="ch"><h1 id="title"></h1><div class="nav"><button class="btn" id="prev" aria-label="Previous month">‹</button><button class="btn" id="now">Today</button><button class="btn" id="next" aria-label="Next month">›</button></div></div><div class="grid" id="grid"></div></main>
+<main class="cal"><div class="ch"><h1 id="title"></h1><div class="nav"><button class="btn icon-btn srch-nav" id="searchNav" type="button" aria-label="Search upcoming movies"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></button><button class="btn" id="prev" aria-label="Previous month">‹</button><button class="btn" id="now">Today</button><button class="btn" id="next" aria-label="Next month">›</button></div></div><div class="grid" id="grid"></div></main>
 <aside class="side-r" id="calRight" aria-label="Recent reviews and most rated"></aside></div>
 <section id="revView" hidden>
   <div class="rev-head"><div><h1>Reviews</h1><p>Rate movies that have already released and see what everyone thinks.</p></div>
@@ -541,6 +572,11 @@ setTimeout(()=>CineLoader.done(),12000);
     <h3 class="rv-h">What people say</h3><div id="rvList"></div>
   </section>
 </div>
+<div class="srch-ov" id="srchOv" aria-hidden="true"><div class="srch-box" role="dialog" aria-modal="true" aria-label="Search upcoming movies">
+  <div class="srch-bar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+  <input type="search" id="srchInput" placeholder="Search upcoming movies or genres…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+  <button class="srch-x" id="srchClose" type="button" aria-label="Close search">✕</button></div>
+  <div class="srch-res" id="srchRes"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
  
 <script>
@@ -1108,5 +1144,41 @@ $("#rvSend").onclick=async()=>{
 syncAddBtn();
 if(location.hash==="#reviews")setView("reviews");
 </script>
+<script>
+/* ===== CineCal: search upcoming movies ===== */
+(function(){
+  const ov=$("#srchOv"),inp=$("#srchInput"),res=$("#srchRes");let lastFocus=null;
+  const norm=x=>String(x||"").toLowerCase().normalize("NFKC").trim();
+  function paint(){
+    const q=norm(inp.value),today=iso(new Date());
+    res.replaceChildren();
+    if(!q){res.append(el("div","srch-note","Type a movie name or genre to find upcoming releases."));return}
+    const hits=movies.filter(m=>m.date>=today&&(norm(m.title).includes(q)||norm(m.genre).includes(q)))
+      .sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title)).slice(0,40);
+    if(!hits.length){res.append(el("div","srch-note","No upcoming movie matches \u201c"+inp.value.trim()+"\u201d."));return}
+    hits.forEach(m=>{
+      const b=el("button","srch-item"),i=el("div"),[t,soon]=cd(m.date);b.type="button";
+      i.append(el("b",null,m.title),el("div","meta",fmt(m.date)));
+      if(m.genre)i.append(el("div","meta",m.genre));
+      i.append(el("span","tag"+(soon?" soon":""),t));
+      b.append(pe(m),i);b.onclick=()=>{close();openMovieDate(m.date)};res.append(b)});
+  }
+  function open(){
+    lastFocus=document.activeElement;ov.classList.add("open");ov.setAttribute("aria-hidden","false");
+    document.body.classList.add("srch-lock");paint();setTimeout(()=>inp.focus(),30);
+  }
+  function close(){
+    ov.classList.remove("open");ov.setAttribute("aria-hidden","true");document.body.classList.remove("srch-lock");
+    inp.blur();if(lastFocus&&lastFocus.focus)try{lastFocus.focus({preventScroll:true})}catch(e){}
+  }
+  $("#searchTop").onclick=open;$("#searchNav").onclick=open;$("#srchClose").onclick=close;
+  inp.oninput=paint;
+  ov.addEventListener("click",e=>{if(e.target===ov)close()});
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&ov.classList.contains("open"))close();
+    else if(e.key==="/"&&!ov.classList.contains("open")&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||"")){e.preventDefault();open()}
+  });
+})();
+</script>
 <script src="/genre-fix.js"></script>
-<script src="/reviews-v2.js?v=3"></script></body></html>
+<script src="/reviews-v2.js?v=4"></script></body></html>
