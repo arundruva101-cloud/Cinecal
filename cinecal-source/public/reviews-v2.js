@@ -251,6 +251,13 @@
     ".score{padding:12px 0}.rv-poster{width:110px}",
     ".rv-pg{min-width:42px;height:42px;padding:0 10px}",
     "}",
+    /* v6 PHONE/TABLET: no scroll boxes inside the page. Calendar first, then Coming up as plain cards; whole page scrolls. */
+    "@media(max-width:960px){#calView>.side{height:auto!important;max-height:none!important;overflow:visible!important;display:block!important;align-self:auto!important}#calView>.side>#list{height:auto!important;max-height:none!important;overflow:visible!important;flex:none!important;padding-right:0!important}#list .up-item{content-visibility:auto;contain-intrinsic-size:auto 150px}}",
+    "@media(max-width:560px){#calView>.side-r{display:none!important}#calView>.cal{order:1}#calView>.side{order:2!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important}#calView>.side>h2{margin:18px 2px 12px}}",
+    /* v6 Reviews page: stacked layout (phone/tablet) shows side lists in full, no nested scrolling; capped at 6 rows. */
+    "@media(max-width:900px){#rvRecent .rv-box.side .rv-list{max-height:none!important;overflow:visible!important}#rvUpc .rv-box.side{max-height:none!important;overflow:visible!important}#rvUpc .rv-box.side .rv-list{overflow:visible!important;max-height:none!important}#rvRecent .rv-list>:nth-child(n+7),#rvUpc .rv-list>:nth-child(n+7){display:none}.rv-sec{scroll-margin-top:12px}.rv-grid .rcard-poster{contain:paint}}",
+    "@media(max-width:560px){.rv-tabs,.rv-genres{margin:0 -10px;padding-left:10px;padding-right:10px;-webkit-overflow-scrolling:touch}.hero-in{padding-bottom:58px}.hero-poster{width:92px}#rvSide .rv-box.side{padding:12px}#rvSide .rv-box.side h3{margin-bottom:6px}.rev-head h1{margin:0}}",
+    "@media(min-width:901px){.hero-in{padding-right:150px}}",
     /* PHONE ONLY: Coming up list no longer traps the scroll - at its end/top the swipe passes on to the page. */
     "@media(max-width:560px){#calView>.side>#list{overscroll-behavior:auto!important;overscroll-behavior-y:auto!important}}"
   ].join("\n");
