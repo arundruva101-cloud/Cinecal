@@ -265,7 +265,7 @@
     "@media(max-width:560px){.rv-tabs,.rv-genres{margin:0 -10px;padding-left:10px;padding-right:10px;-webkit-overflow-scrolling:touch}.hero-in{padding-bottom:58px}.hero-poster{width:92px}#rvSide .rv-box.side{padding:12px}#rvSide .rv-box.side h3{margin-bottom:6px}.rev-head h1{margin:0}}",
     "@media(min-width:901px){.hero-in{padding-right:150px}}",
     /* PHONE ONLY: Coming up list no longer traps the scroll - at its end/top the swipe passes on to the page. */
-    "@media(max-width:560px){#calView>.side>#list{overscroll-behavior:auto!important;overscroll-behavior-y:auto!important}}"
+    "#list,#calView .side,#calView>.side>#list,#calRight .rv-box.side .rv-list,#rvRecent .rv-box.side .rv-list,#rvUpc .rv-box.side .rv-list,.side{overscroll-behavior:auto!important;overscroll-behavior-y:auto!important}"
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -669,26 +669,57 @@
     clearTimeout(rz);
     rz = setTimeout(function () { if (cols() !== lastCols) { lastCols = cols(); if (curView === "reviews") renderReviews(); } }, 200);
   });
-  /* ---- PHONE ONLY: Coming up list hands the swipe to the page when it hits its end (or top), even mid-swipe ---- */
+  /* ---- ALL SCROLL BOXES: when a box hits its top/end, the wheel/swipe continues scrolling the whole page ---- */
   (function () {
-    var l = null, lastY = 0, startEnd = false, startTop = false;
-    function atEnd(el) { return el.scrollTop + el.clientHeight >= el.scrollHeight - 1; }
-    function atTop(el) { return el.scrollTop <= 0; }
+    var LOCKED = ".modal,.date-modal,.srch-box,.srch-ov,[role='dialog']";
+    function canY(el) {
+      var o = getComputedStyle(el).overflowY;
+      return (o === "auto" || o === "scroll") && el.scrollHeight > el.clientHeight + 1;
+    }
+    function room(el, dir) { // can this element still scroll in direction dir (+1 down, -1 up)?
+      return dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0;
+    }
+    // true if some scrollable ancestor (below the page) can still move in this direction
+    function innerCanScroll(t, dir) {
+      for (var el = t; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+        if (canY(el) && room(el, dir)) return true;
+      }
+      return false;
+    }
+    function hasScrollBox(t) {
+      for (var el = t; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+        if (canY(el)) return true;
+      }
+      return false;
+    }
+    function locked(t) { return t && t.closest && t.closest(LOCKED); }
+
+    // Mouse wheel / trackpad
+    window.addEventListener("wheel", function (e) {
+      if (e.ctrlKey || e.defaultPrevented || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      var t = e.target;
+      if (!t || !t.closest || locked(t) || !hasScrollBox(t)) return;
+      var dir = e.deltaY > 0 ? 1 : -1;
+      if (innerCanScroll(t, dir)) return;            // box still has room: let it scroll
+      var k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+      e.preventDefault();                            // box is at its end: scroll the page directly
+      window.scrollBy(0, e.deltaY * k);
+    }, { passive: false });
+
+    // Touch swipe
+    var tgt = null, lastY = 0;
     document.addEventListener("touchstart", function (e) {
-      l = null;
-      if (window.innerWidth > 560 || !e.touches.length) return;
-      var t = e.target && e.target.closest ? e.target.closest("#calView>.side>#list") : null;
-      if (!t) return;
-      l = t; lastY = e.touches[0].clientY; startEnd = atEnd(t); startTop = atTop(t);
+      tgt = (e.touches.length === 1 && !locked(e.target) && hasScrollBox(e.target)) ? e.target : null;
+      if (tgt) lastY = e.touches[0].clientY;
     }, { passive: true });
     document.addEventListener("touchmove", function (e) {
-      if (!l || window.innerWidth > 560 || !e.touches.length) return;
+      if (!tgt || !e.touches.length) return;
       var y = e.touches[0].clientY, dy = y - lastY; lastY = y;
-      // gesture started inside the scrolling part and ran into the end/top: scroll the page ourselves.
-      // (If it started at the end/top, the browser already passes it to the page.)
-      if ((dy < 0 && atEnd(l) && !startEnd) || (dy > 0 && atTop(l) && !startTop)) window.scrollBy(0, -dy);
+      if (!dy) return;
+      var dir = dy < 0 ? 1 : -1;                     // finger up = scroll down
+      if (!innerCanScroll(tgt, dir)) window.scrollBy(0, -dy);
     }, { passive: true });
-    document.addEventListener("touchend", function () { l = null; }, { passive: true });
-    document.addEventListener("touchcancel", function () { l = null; }, { passive: true });
+    document.addEventListener("touchend", function () { tgt = null; }, { passive: true });
+    document.addEventListener("touchcancel", function () { tgt = null; }, { passive: true });
   })();
 })();
