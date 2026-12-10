@@ -406,7 +406,7 @@ textarea{width:100%;background:var(--s2);border:1px solid var(--line);border-rad
 @media(min-width:1600px){.layout{grid-template-columns:440px minmax(0,1fr) 360px;gap:26px}#list .poster{width:94px;height:141px;aspect-ratio:2/3}}
 /* ===== v5: larger desktop Coming up cards + independent scrolling ===== */
 @media(min-width:961px){
-  #list{max-height:calc(100vh - 230px);overflow-y:auto;overflow-x:hidden;padding:4px 8px 4px 2px;gap:14px;overscroll-behavior:contain;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}
+  #list{max-height:calc(100vh - 230px);overflow-y:auto;overflow-x:hidden;padding:4px 8px 4px 2px;gap:14px;overscroll-behavior:auto;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}
   #list .up-item{border-radius:16px}
   #list .card{padding:14px;gap:16px;align-items:center}
   #list .poster{width:132px;height:198px;aspect-ratio:2/3;border-radius:11px}
@@ -1208,4 +1208,4 @@ if(location.hash==="#reviews")setView("reviews");
 })();
 </script>
 <script src="/genre-fix.js"></script>
-<script src="/reviews-v2.js?v=9"></script></body></html>
+<script src="/reviews-v2.js?v=10"></script></body></html>
