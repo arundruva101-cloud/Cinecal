@@ -1027,7 +1027,7 @@ function setView(v,force){
   if(v===curView&&!force)return;
   curView=v;const rev=v==="reviews";
   $("#calView").hidden=rev;$("#revView").hidden=!rev;
-  $("#revBtn").textContent=rev?"Calendar":"★ Reviews";syncAddBtn();
+  $("#revBtn").textContent=rev?"\uD83D\uDCC5 Calendar":"★ Reviews";syncAddBtn();
   document.title=rev?"Reviews · CineCal":"CineCal";
   const h=rev?"#reviews":"#calendar";if(location.hash!==h)location.hash=h;
   if(rev)renderReviews();
@@ -1200,4 +1200,4 @@ if(location.hash==="#reviews")setView("reviews");
 })();
 </script>
 <script src="/genre-fix.js"></script>
-<script src="/reviews-v2.js?v=5"></script></body></html>
+<script src="/reviews-v2.js?v=6"></script></body></html>
