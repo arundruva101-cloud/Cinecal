@@ -541,7 +541,7 @@ setTimeout(()=>CineLoader.done(),12000);
 <div class="ov" id="ov"><div class="modal" role="dialog" aria-modal="true"><h3 id="mt"></h3><p class="hint" id="mh"></p>
 <div class="mb"><div class="drop" id="drop" tabindex="0" role="button">Add poster</div><div class="f">
 <div><label for="nm">Movie title</label><input type="text" id="nm" maxlength="80"></div>
-<div><label for="dt" id="dtLabel">Release date</label><input type="date" id="dt"></div>
+<div><label for="dt" id="dtLabel">Release date</label><input type="date" id="dt"><label id="soonRow" hidden style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:600;cursor:pointer"><input type="checkbox" id="soon" style="width:auto;margin:0"> Coming soon (date not fixed yet)</label></div>
 <div class="genre-field" id="genreField">
   <label for="gn" id="gnLabel">Genre</label>
   <div class="genre-control">
@@ -616,10 +616,12 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");cl
 const msg=e=>(e&&e.message||String(e)).replace(/^Error:\s*/,"");
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function pe(m){if(m.poster){const i=el("img","poster");i.src=purl(m.poster);i.alt=m.title+" poster";return i}return el("div","poster",(m.title[0]||"?").toUpperCase())}
-const fmt=s=>{if(String(s).startsWith("1900-01-01"))return "Release date unknown";const d=parse(s);return DW[d.getDay()]+", "+MO[d.getMonth()].slice(0,3)+" "+d.getDate()+", "+d.getFullYear()};
+const SOON_BASE="9000-01-01",isSoon=s=>String(s)>=SOON_BASE;
+const nextSoonDate=()=>{const xs=movies.map(m=>m.date).filter(isSoon).sort();if(!xs.length)return SOON_BASE;const d=parse(xs[xs.length-1]);return iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))};
+const fmt=s=>{if(isSoon(s))return "Coming soon";if(String(s).startsWith("1900-01-01"))return "Release date unknown";const d=parse(s);return DW[d.getDay()]+", "+MO[d.getMonth()].slice(0,3)+" "+d.getDate()+", "+d.getFullYear()};
 function ago(iso){const s=Math.max(0,Math.round((Date.now()-new Date(iso))/1000));if(s<60)return"just now";const m=Math.floor(s/60);if(m<60)return m+(m===1?" minute":" minutes")+" ago";const h=Math.floor(m/60);if(h<24)return h+(h===1?" hour":" hours")+" ago";const d=Math.floor(h/24);return d+(d===1?" day":" days")+" ago"}
 function sentAt(iso){return new Date(iso).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
-function cd(s){const t=new Date();t.setHours(0,0,0,0);const n=Math.round((parse(s)-t)/864e5);return n<0?["Released",0]:n===0?["Out today",1]:n===1?["Tomorrow",1]:["In "+n+" days",n<=7]}
+function cd(s){if(isSoon(s))return["Coming soon",0];const t=new Date();t.setHours(0,0,0,0);const n=Math.round((parse(s)-t)/864e5);return n<0?["Released",0]:n===0?["Out today",1]:n===1?["Tomorrow",1]:["In "+n+" days",n<=7]}
  
 const VID_KEY="cinecal_voter",EXC_KEY="cinecal_excited";
 let memVoter=null;
@@ -662,7 +664,7 @@ function render(){
   up.forEach(m=>{const w=el("div","up-item"),c=el("button","card"),i=el("div"),[t,s]=cd(m.date);
     c.type="button";c.setAttribute("aria-label","Open "+m.title+" release date, "+fmt(m.date));
     i.append(el("b",null,m.title),el("div","meta",fmt(m.date)));if(m.genre)i.append(el("div","meta",m.genre));i.append(el("span","tag"+(s?" soon":""),t));
-    c.append(pe(m),i);c.onclick=()=>openMovieDate(m.date);
+    c.append(pe(m),i);c.onclick=()=>{if(isSoon(m.date)){if(pass)openM(m);else toast("Release date is not announced yet");return}openMovieDate(m.date)};
     const on=myExc.has(m.id),x=el("button","exc-pill"+(on?" on":""));x.type="button";
     x.append(fire(),el("span",null,String(m.excited||0)),el("small",null,"Excited"));
     x.setAttribute("aria-label",(on?"Remove excited. ":"Mark excited. ")+(m.excited||0)+" excited");
@@ -696,7 +698,7 @@ function render(){
  
 // Coming up click: jump to the movie's month, highlight the day and open its date popup.
 function openMovieDate(ds){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(ds||"")))return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(ds||""))||isSoon(ds))return;
   const t=parse(ds);view=new Date(t.getFullYear(),t.getMonth(),1);highlightDate=ds;render();openDateDetails(ds);
 }
 // Navigate the calendar to a movie's release date and briefly highlight that day.
@@ -748,12 +750,14 @@ function openM(m,date,mode){
   $("#mt").textContent=m?"Edit movie":rv?"Add a movie review":pass?"Add movie":"Suggest a movie";
   $("#mh").textContent=rv?(pass?"Poster, title and rating are enough. Everything else is optional. It is published right away.":"Poster, title and rating are enough. Everything else is optional. The admin checks it before it appears."):pass?"Movies you add are published right away.":"The admin reviews every suggestion before it appears.";
   $("#save").textContent=m?"Save changes":rv?(pass?"Add review":"Send for approval"):pass?"Add movie":"Send for approval";
-  $("#nm").value=m?m.title:"";$("#dt").value=m?(m.date.startsWith("1900-01-01")?"":m.date):rv?"":date||iso(new Date());$("#dt").max=rv?iso(new Date()):"";
+  $("#nm").value=m?m.title:"";$("#dt").value=m?(m.date.startsWith("1900-01-01")||isSoon(m.date)?"":m.date):rv?"":date||iso(new Date());$("#dt").max=rv?iso(new Date()):"";
   setSelectedGenres(m&&m.genre||"");$("#err").textContent="";$("#del").hidden=!m;
+  {const sr=$("#soonRow"),sc=$("#soon");sr.hidden=!(pass&&!rv);sc.checked=!!(m&&isSoon(m.date));$("#dt").disabled=sc.checked}
   $("#nrBox").hidden=!rv;{const dl=$("#dtLabel");if(dl)dl.textContent=rv?"Release date (optional)":"Release date"}{const gl=$("#gnLabel")||document.querySelector("#gpField label");if(gl)gl.textContent=rv?"Genre (optional)":"Genre"}
   if(rv){nrScore=0;buildNr();$("#nrText").value="";try{$("#nrName").value=localStorage.getItem(NAME_KEY)||""}catch(e){$("#nrName").value=""}}
   setP(null,m?purl(m.poster):null);$("#ov").classList.add("open");setTimeout(()=>$("#nm").focus(),30)}
 const closeM=()=>$("#ov").classList.remove("open");
+$("#soon").onchange=e=>{$("#dt").disabled=e.target.checked;if(e.target.checked)$("#dt").value=""};
 let activeDetailDate=null;
 function closeDateDetails(){
   const ov=$("#dateOv");ov.classList.remove("open");ov.setAttribute("aria-hidden","true");
@@ -788,6 +792,7 @@ $("#drop").onclick=()=>$("#file").click();$("#file").onchange=e=>{readP(e.target
 $("#save").onclick=async()=>{
   const m={title:$("#nm").value.trim(),date:$("#dt").value,genre:getSelectedGenres()};
   if(!m.title)return $("#err").textContent="Enter a movie title.";
+  if(pass&&modalMode==="movie"&&$("#soon").checked){const cur=editId&&movies.find(x=>x.id===editId);m.date=cur&&isSoon(cur.date)?cur.date:nextSoonDate()}
   const rv=modalMode==="review"&&!editId,b=$("#save");
   if(!m.date&&editId)m.date="1900-01-01";
   if(!m.date&&!rv)return $("#err").textContent="Choose a release date.";
@@ -826,7 +831,7 @@ $("#save").onclick=async()=>{
     if(editId){await api("adminUpdate",pass,editId,m,poster);toast("Movie updated")}
     else if(rv){done(await call());toast("Review added")}
     else{await api("adminAdd",pass,m,poster);toast("Movie added")}
-    if(pass){const d=parse(m.date);view=new Date(d.getFullYear(),d.getMonth(),1)}
+    if(pass&&!isSoon(m.date)){const d=parse(m.date);view=new Date(d.getFullYear(),d.getMonth(),1)}
     closeM();refresh();
   }catch(e){$("#err").textContent=msg(e)}finally{b.disabled=false}};
 $("#del").onclick=()=>{closeM();act("remove",editId,"Movie deleted")};
@@ -1195,4 +1200,4 @@ if(location.hash==="#reviews")setView("reviews");
 })();
 </script>
 <script src="/genre-fix.js"></script>
-<script src="/reviews-v2.js?v=4"></script></body></html>
+<script src="/reviews-v2.js?v=5"></script></body></html>
