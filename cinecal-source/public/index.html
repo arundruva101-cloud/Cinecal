@@ -473,6 +473,12 @@ body.srch-lock{overflow:hidden}
   .acts{gap:3px}
   .acts .btn{padding:6px 6px;font-size:11px}
 }
+
+/* Calendar button while on the Reviews page: blue highlight + soft pulsing light, like the yellow Reviews button */
+body.in-rev #revBtn{background:linear-gradient(135deg,#38bdf8,#2563eb)!important;border-color:transparent!important;color:#fff!important;font-weight:800;box-shadow:0 0 0 0 rgba(56,189,248,.55);animation:calPulse 2.6s infinite}
+body.in-rev #revBtn:hover{filter:brightness(1.1)}
+@keyframes calPulse{0%{box-shadow:0 0 0 0 rgba(56,189,248,.5)}70%,100%{box-shadow:0 0 0 9px rgba(56,189,248,0)}}
+#soonRow{display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:600;cursor:pointer}#soonRow[hidden]{display:none!important}
 </style></head><body>
 <div id="splash" role="status" aria-live="polite" aria-label="Loading">
   <div class="glow"></div>
@@ -541,7 +547,7 @@ setTimeout(()=>CineLoader.done(),12000);
 <div class="ov" id="ov"><div class="modal" role="dialog" aria-modal="true"><h3 id="mt"></h3><p class="hint" id="mh"></p>
 <div class="mb"><div class="drop" id="drop" tabindex="0" role="button">Add poster</div><div class="f">
 <div><label for="nm">Movie title</label><input type="text" id="nm" maxlength="80"></div>
-<div><label for="dt" id="dtLabel">Release date</label><input type="date" id="dt"><label id="soonRow" hidden style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:600;cursor:pointer"><input type="checkbox" id="soon" style="width:auto;margin:0"> Coming soon (date not fixed yet)</label></div>
+<div><label for="dt" id="dtLabel">Release date</label><input type="date" id="dt"><label id="soonRow" hidden><input type="checkbox" id="soon" style="width:auto;margin:0"> Coming soon (date not fixed yet)</label></div>
 <div class="genre-field" id="genreField">
   <label for="gn" id="gnLabel">Genre</label>
   <div class="genre-control">
@@ -616,6 +622,7 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");cl
 const msg=e=>(e&&e.message||String(e)).replace(/^Error:\s*/,"");
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function pe(m){if(m.poster){const i=el("img","poster");i.src=purl(m.poster);i.alt=m.title+" poster";return i}return el("div","poster",(m.title[0]||"?").toUpperCase())}
+const CAL_ICON="\uD83D\uDCC5"; /* icon on the Calendar button (reviews page). Swap: \uD83C\uDF7F popcorn, \uD83C\uDFAC clapper, \uD83C\uDF19 moon */
 const SOON_BASE="9000-01-01",isSoon=s=>String(s)>=SOON_BASE;
 const nextSoonDate=()=>{const xs=movies.map(m=>m.date).filter(isSoon).sort();if(!xs.length)return SOON_BASE;const d=parse(xs[xs.length-1]);return iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))};
 const fmt=s=>{if(isSoon(s))return "Coming soon";if(String(s).startsWith("1900-01-01"))return "Release date unknown";const d=parse(s);return DW[d.getDay()]+", "+MO[d.getMonth()].slice(0,3)+" "+d.getDate()+", "+d.getFullYear()};
@@ -792,6 +799,7 @@ $("#drop").onclick=()=>$("#file").click();$("#file").onchange=e=>{readP(e.target
 $("#save").onclick=async()=>{
   const m={title:$("#nm").value.trim(),date:$("#dt").value,genre:getSelectedGenres()};
   if(!m.title)return $("#err").textContent="Enter a movie title.";
+  if(!pass)$("#soon").checked=false;
   if(pass&&modalMode==="movie"&&$("#soon").checked){const cur=editId&&movies.find(x=>x.id===editId);m.date=cur&&isSoon(cur.date)?cur.date:nextSoonDate()}
   const rv=modalMode==="review"&&!editId,b=$("#save");
   if(!m.date&&editId)m.date="1900-01-01";
@@ -1027,7 +1035,7 @@ function setView(v,force){
   if(v===curView&&!force)return;
   curView=v;const rev=v==="reviews";
   $("#calView").hidden=rev;$("#revView").hidden=!rev;
-  $("#revBtn").textContent=rev?"\uD83D\uDCC5 Calendar":"★ Reviews";syncAddBtn();
+  $("#revBtn").textContent=rev?CAL_ICON+" Calendar":"★ Reviews";syncAddBtn();
   document.title=rev?"Reviews · CineCal":"CineCal";
   const h=rev?"#reviews":"#calendar";if(location.hash!==h)location.hash=h;
   if(rev)renderReviews();
@@ -1200,4 +1208,4 @@ if(location.hash==="#reviews")setView("reviews");
 })();
 </script>
 <script src="/genre-fix.js"></script>
-<script src="/reviews-v2.js?v=6"></script></body></html>
+<script src="/reviews-v2.js?v=9"></script></body></html>
