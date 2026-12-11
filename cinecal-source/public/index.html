@@ -485,26 +485,6 @@ body.in-rev #revBtn{background:linear-gradient(135deg,#38bdf8,#2563eb)!important
 body.in-rev #revBtn:hover{filter:brightness(1.1)}
 @keyframes calPulse{0%{box-shadow:0 0 0 0 rgba(56,189,248,.5)}70%,100%{box-shadow:0 0 0 9px rgba(56,189,248,0)}}
 #soonRow{display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:600;cursor:pointer}#soonRow[hidden]{display:none!important}
-
-/* Group same-day episodes under one poster; keep episode and Excited indicators in a shared footer */
-.release-options{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
-.release-options .wk-check{margin:0;font-size:13px;white-space:nowrap}
-.movie-tile.has-meta{display:flex;flex-direction:column}
-.movie-tile.has-meta>.poster{flex:1 1 0;height:auto;min-height:0}
-.movie-tile-meta{position:relative;z-index:5;flex:none;min-height:20px;display:flex;align-items:center;justify-content:center;gap:5px;padding:2px 3px;background:rgba(9,12,19,.96);border-top:1px solid rgba(255,255,255,.10)}
-.movie-tile-meta .ep-badge{position:static;display:inline-flex;align-items:center;justify-content:center;max-width:calc(100% - 2px);padding:1px 5px;border-radius:5px;background:rgba(9,12,19,.95);border:1px solid rgba(255,210,122,.75);color:#ffd27a;font:800 9px/1.35 Inter,sans-serif;white-space:nowrap}
-.movie-tile-meta .movie-tile-exc{position:static;transform:none;display:inline-flex;align-items:center;gap:2px;padding:0 4px;border:0;background:transparent;font-size:10px;line-height:1.4;white-space:nowrap}
-.movie-tile-meta .movie-tile-exc .fire{font-size:11px}
-.movie-tile.has-meta .movie-tile-title{bottom:23px}
-.movie-tile.grouped:after{inset:48% 0 20px}
-.up-episodes{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
-.up-episodes span{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(224,58,82,.15);border:1px solid rgba(224,58,82,.35);color:#ff9aaa}
-.rcard-poster .review-ep-stack{position:absolute;left:6px;right:6px;top:6px;display:flex;flex-wrap:wrap;gap:4px;z-index:3}
-.review-ep-stack button{border:1px solid rgba(255,210,122,.75);border-radius:99px;background:rgba(9,12,19,.9);color:#ffd27a;padding:3px 7px;font-size:10px;font-weight:800}
-.review-ep-stack button:hover{background:var(--a);color:#fff;border-color:var(--a)}
-.review-group-title{font-weight:600;margin-top:8px;line-height:1.3}
-@media(max-width:560px){.movie-tile-meta{min-height:16px;gap:2px;padding:1px}.movie-tile-meta .ep-badge{font-size:7px;padding:0 3px}.movie-tile-meta .movie-tile-exc{font-size:8px;padding:0 2px}.movie-tile-meta .movie-tile-exc .fire{font-size:9px}.movie-tile.has-meta .movie-tile-title{bottom:18px}.movie-tile.grouped:after{inset:48% 0 16px}.up-episodes span{font-size:10px}.review-ep-stack{left:4px!important;right:4px!important;top:4px!important}.review-ep-stack button{font-size:9px;padding:2px 5px}}
-
 </style></head><body>
 <div id="splash" role="status" aria-live="polite" aria-label="Loading">
   <div class="glow"></div>
@@ -573,20 +553,7 @@ setTimeout(()=>CineLoader.done(),12000);
 <div class="ov" id="ov"><div class="modal" role="dialog" aria-modal="true"><h3 id="mt"></h3><p class="hint" id="mh"></p>
 <div class="mb"><div class="drop" id="drop" tabindex="0" role="button">Add poster</div><div class="f">
 <div><label for="nm">Movie title</label><input type="text" id="nm" maxlength="80"></div>
-<div><label for="dt" id="dtLabel">Release date</label><input type="date" id="dt"><label id="soonRow" hidden><input type="checkbox" id="soon" style="width:auto;margin:0"> Coming Soon</label></div>
-<div id="wkBox" hidden>
-  <div class="release-options">
-    <label class="wk-check"><input type="checkbox" id="wk"> Every week</label>
-    <label class="wk-check"><input type="checkbox" id="oneDay"> All episodes in one day</label>
-  </div>
-  <div id="wkMore" hidden>
-    <label for="wkCount">Total episodes</label><input type="number" id="wkCount" min="2" max="52" value="8" inputmode="numeric">
-    <div class="hint" id="wkHint" style="margin:8px 0">Episode 1 uses the release date above. Each next episode is set 7 days later, and you can change any date.</div>
-    <div id="wkList"></div>
-    <button type="button" class="btn sm" id="wkReset">Reset all to every 7 days</button>
-  </div>
-</div>
-<div id="apBox" hidden><label class="wk-check"><input type="checkbox" id="apAll"> Apply this poster and genre to all episodes of this series</label></div>
+<div><label for="dt" id="dtLabel">Release date</label><input type="date" id="dt"><label id="soonRow" hidden><input type="checkbox" id="soon" style="width:auto;margin:0"> Coming soon (date not fixed yet)</label></div>
 <div class="genre-field" id="genreField">
   <label for="gn" id="gnLabel">Genre</label>
   <div class="genre-control">
@@ -613,7 +580,6 @@ setTimeout(()=>CineLoader.done(),12000);
   <section class="date-modal rev-modal" role="dialog" aria-modal="true" aria-labelledby="rvTitle">
     <div class="date-modal-head"><div><h2 id="rvTitle"></h2><p id="rvSub"></p></div>
       <div class="date-modal-actions"><button class="btn" id="rvEdit" hidden>Edit movie</button><button class="btn" id="rvClose" aria-label="Close">✕</button></div></div>
-    <div class="ep-row" id="rvEps" hidden></div>
     <div class="rv-body">
       <div class="rv-poster" id="rvPoster"></div>
       <div class="rv-main">
@@ -662,24 +628,6 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");cl
 const msg=e=>(e&&e.message||String(e)).replace(/^Error:\s*/,"");
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function pe(m){if(m.poster){const i=el("img","poster");i.src=purl(m.poster);i.alt=m.title+" poster";return i}return el("div","poster",(m.title[0]||"?").toUpperCase())}
-
-const EPRE=/^(.*) - Episode (\d+)$/;
-function groupSameDayEpisodes(items){
-  const groups=[],used=new Set();
-  items.forEach(m=>{
-    if(used.has(m.id))return;
-    const hit=EPRE.exec(m.title);
-    if(!hit){groups.push([m]);used.add(m.id);return}
-    const same=items.filter(x=>{
-      const h=EPRE.exec(x.title);
-      return h&&h[1]===hit[1]&&x.date===m.date;
-    }).sort((a,b)=>Number(EPRE.exec(a.title)[2])-Number(EPRE.exec(b.title)[2]));
-    same.forEach(x=>used.add(x.id));
-    groups.push(same);
-  });
-  return groups.sort((a,b)=>a[0].date.localeCompare(b[0].date)||a[0].title.localeCompare(b[0].title));
-}
-
 const CAL_ICON="\uD83D\uDCC5"; /* icon on the Calendar button (reviews page). Swap: \uD83C\uDF7F popcorn, \uD83C\uDFAC clapper, \uD83C\uDF19 moon */
 const SOON_BASE="9000-01-01",isSoon=s=>String(s)>=SOON_BASE;
 const nextSoonDate=()=>{const xs=movies.map(m=>m.date).filter(isSoon).sort();if(!xs.length)return SOON_BASE;const d=parse(xs[xs.length-1]);return iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))};
@@ -726,26 +674,16 @@ function render(){
   const lb=$("#list");lb.replaceChildren();const today=iso(new Date());
   const up=movies.filter(m=>m.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
   if(!up.length){const e=el("div","empty");e.append(el("strong",null,"Nothing scheduled"),document.createTextNode(pass?"Add a movie or approve a suggestion.":"Suggest a movie and it will appear once approved."));lb.append(e)}
-  groupSameDayEpisodes(up).forEach(group=>{
-     const m=group[0],hit=EPRE.exec(m.title),w=el("div","up-item"),c=el("button","card"),i=el("div"),[t,s]=cd(m.date);
-     const episodeNums=group.map(x=>Number(EPRE.exec(x.title)?.[2])).filter(Boolean);
-     const displayTitle=hit?hit[1]:m.title;
-     c.type="button";c.setAttribute("aria-label","Open "+displayTitle+" release date, "+fmt(m.date));
-     i.append(el("b",null,displayTitle),el("div","meta",fmt(m.date)));
-     if(hit){
-       const eps=el("div","up-episodes");
-       episodeNums.forEach(n=>eps.append(el("span",null,"EP "+n)));
-       i.append(eps);
-     }else if(m.genre)i.append(el("div","meta",m.genre));
-     i.append(el("span","tag"+(s?" soon":""),t));
-     c.append(pe(m),i);c.onclick=()=>{if(isSoon(m.date)){if(pass)openM(m);else toast("Release date is not announced yet");return}openMovieDate(m.date)};
-     const excitedTotal=group.reduce((sum,x)=>sum+(Number(x.excited)||0),0),on=group.some(x=>myExc.has(x.id)),x=el("button","exc-pill"+(on?" on":""));x.type="button";
-     x.append(fire(),el("span",null,String(excitedTotal)),el("small",null,"Excited"));
-     x.setAttribute("aria-label",(on?"Remove excited. ":"Mark excited. ")+(excitedTotal)+" excited");
-     x.onclick=()=>toggleExcited(m,x);
-     w.append(c,x);lb.append(w)
-   });
-   const y=view.getFullYear(),mo=view.getMonth(),g=$("#grid");g.replaceChildren();
+  up.forEach(m=>{const w=el("div","up-item"),c=el("button","card"),i=el("div"),[t,s]=cd(m.date);
+    c.type="button";c.setAttribute("aria-label","Open "+m.title+" release date, "+fmt(m.date));
+    i.append(el("b",null,m.title),el("div","meta",fmt(m.date)));if(m.genre)i.append(el("div","meta",m.genre));i.append(el("span","tag"+(s?" soon":""),t));
+    c.append(pe(m),i);c.onclick=()=>{if(isSoon(m.date)){if(pass)openM(m);else toast("Release date is not announced yet");return}openMovieDate(m.date)};
+    const on=myExc.has(m.id),x=el("button","exc-pill"+(on?" on":""));x.type="button";
+    x.append(fire(),el("span",null,String(m.excited||0)),el("small",null,"Excited"));
+    x.setAttribute("aria-label",(on?"Remove excited. ":"Mark excited. ")+(m.excited||0)+" excited");
+    x.onclick=()=>toggleExcited(m,x);
+    w.append(c,x);lb.append(w)});
+  const y=view.getFullYear(),mo=view.getMonth(),g=$("#grid");g.replaceChildren();
   $("#title").replaceChildren(document.createTextNode(MO[mo]),el("span",null,String(y)));
   DW.forEach(d=>g.append(el("div","dow",d)));
   const f0=new Date(y,mo,1).getDay(),rows=Math.ceil((f0+new Date(y,mo+1,0).getDate())/7);
@@ -753,38 +691,20 @@ function render(){
     const d=new Date(y,mo,1-f0+i),s=iso(d),cell=el("div","day"+(d.getMonth()!==mo?" out":"")+(s===today?" today":"")+(s===highlightDate?" selected-date":""));
     cell.append(el("span","num",String(d.getDate())));
     const ms=movies.filter(m=>m.date===s).sort((a,b)=>a.title.localeCompare(b.title));
-     if(ms.length){
-       const groups=groupSameDayEpisodes(ms),cap=PHONE.matches?2:4,multi=groups.length>1,visible=groups.slice(0,cap),t=el("div","thumbs count-"+visible.length);
-       if(multi)cell.classList.add("multi");
-       visible.forEach((group,index)=>{
-         const m=group[0],hit=EPRE.exec(m.title),tile=el("div","movie-tile"+(group.length>1?" grouped":"")),p=pe(m);
-         const episodeNums=group.map(x=>Number(EPRE.exec(x.title)?.[2])).filter(Boolean).sort((a,b)=>a-b);
-         const excited=group.reduce((sum,x)=>sum+(Number(x.excited)||0),0);
-         const hasMeta=episodeNums.length>0||excited>0;
-         if(hasMeta)tile.classList.add("has-meta");
-         p.title=hit?hit[1]:m.title;tile.title=group.length>1?hit[1]+" — Episodes "+episodeNums.join(", "):m.title;
-         tile.append(p);
-         if(group.length===1){
-           const label=el("span","movie-tile-title",m.title);tile.append(label);
-         }
-         if(hasMeta){
-           const foot=el("span","movie-tile-meta");
-           if(episodeNums.length){
-             const consecutive=episodeNums.every((n,i)=>i===0||n===episodeNums[i-1]+1);
-             const episodeLabel=group.length===1?"EP "+episodeNums[0]:"EP "+(consecutive?episodeNums[0]+"-"+episodeNums[episodeNums.length-1]:episodeNums.join(", "));
-             const badge=el("span","ep-badge",episodeLabel);
-             badge.setAttribute("aria-label","Episodes "+episodeNums.join(", "));
-             foot.append(badge);
-           }
-           if(excited>0)foot.append(excBadge("movie-tile-exc",excited));
-           tile.append(foot);
-         }
-         if(groups.length>cap&&index===cap-1)tile.append(el("span","movie-tile-more","+"+(groups.length-(cap-1))));
-         t.append(tile);
-       });
-       cell.append(t);
-     }
-     cell.onclick=()=>openDateDetails(s);g.append(cell)}
+    if(ms.length){
+      const cap=PHONE.matches?2:4,multi=ms.length>1,visible=ms.slice(0,cap),t=el("div","thumbs count-"+visible.length),anyExc=multi&&visible.some(m=>m.excited>0);
+      if(multi)cell.classList.add("multi");
+      visible.forEach((m,index)=>{
+        const tile=el("div","movie-tile"),p=pe(m),label=el("span","movie-tile-title",m.title);
+        p.title=m.title;tile.title=m.title;tile.append(p,label);
+        if(multi){if(anyExc){const f=el("span","movie-tile-foot");if(m.excited>0)f.append(excBadge("movie-tile-exc",m.excited));tile.append(f)}}
+        else if(m.excited>0){tile.classList.add("has-exc");const f=el("span","movie-tile-foot");f.append(excBadge("movie-tile-exc",m.excited));tile.append(f)}
+        if(ms.length>cap&&index===cap-1)tile.append(el("span","movie-tile-more","+"+(ms.length-(cap-1))));
+        t.append(tile);
+      });
+      cell.append(t);
+    }
+    cell.onclick=()=>openDateDetails(s);g.append(cell)}
   if(typeof syncAddBtn==="function")syncAddBtn();
   if(typeof renderReviews==="function")renderReviews();
 }
@@ -848,42 +768,9 @@ function openM(m,date,mode){
   {const sr=$("#soonRow"),sc=$("#soon");sr.hidden=!(pass&&!rv);sc.checked=!!(m&&isSoon(m.date));$("#dt").disabled=sc.checked}
   $("#nrBox").hidden=!rv;{const dl=$("#dtLabel");if(dl)dl.textContent=rv?"Release date (optional)":"Release date"}{const gl=$("#gnLabel")||document.querySelector("#gpField label");if(gl)gl.textContent=rv?"Genre (optional)":"Genre"}
   if(rv){nrScore=0;buildNr();$("#nrText").value="";try{$("#nrName").value=localStorage.getItem(NAME_KEY)||""}catch(e){$("#nrName").value=""}}
-  {const ep=!!(m&&EPRE.test(m.title));$("#wkBox").hidden=!(pass&&!rv&&!ep);$("#apBox").hidden=!(pass&&!rv&&ep);$("#apAll").checked=false;$("#wk").checked=false;$("#oneDay").checked=false;$("#wkMore").hidden=true;$("#wkCount").value=8;$("#wkHint").textContent="Episode 1 uses the release date above. Each next episode is set 7 days later, and you can change any date.";$("#wkList").hidden=false;$("#wkReset").hidden=false;wkRows=[];$("#wkList").replaceChildren()}
   setP(null,m?purl(m.poster):null);$("#ov").classList.add("open");setTimeout(()=>$("#nm").focus(),30)}
 const closeM=()=>$("#ov").classList.remove("open");
-$("#soon").onchange=e=>{$("#dt").disabled=e.target.checked;if(e.target.checked){$("#dt").value="";$("#wk").checked=false;$("#oneDay").checked=false;$("#wkMore").hidden=true}};
-/* Weekly series: admin ticks "Every week", enters total episodes. Episode 1 = the date field; every later
-   episode defaults to previous + 7 days, and each date can be changed by hand (hand-set dates stay as typed). */
-let wkRows=[];
-const addDays=(ds,n)=>{const d=parse(ds);return iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n))};
-function wkBuild(){
-  const box=$("#wkList"),dv=$("#dt").value,n=Math.floor(Number($("#wkCount").value));
-  box.replaceChildren();
-  if(!(n>=2&&n<=52)){box.append(el("div","hint","Episodes: 2 to 52."));return}
-  if(!dv){box.append(el("div","hint","Choose the first release date above."));return}
-  wkRows.length=n-1;
-  for(let i=0;i<n-1;i++){
-    const r=wkRows[i]||(wkRows[i]={date:"",manual:false}),prev=i===0?dv:wkRows[i-1].date;
-    if(!r.manual)r.date=addDays(prev,7);
-    const row=el("div","wk-ep"),inp=el("input");inp.type="date";inp.value=r.date;
-    const lab=el("span","wk-n","Episode "+(i+2)),day=el("span","wk-d",DW[parse(r.date).getDay()]);
-    inp.onchange=()=>{if(inp.value){r.date=inp.value;r.manual=true}else r.manual=false;wkBuild()};
-    row.append(lab,inp,day);box.append(row);
-  }
-}
-function syncEpisodeMode(){
-  const weekly=$("#wk").checked,oneDay=$("#oneDay").checked,active=weekly||oneDay;
-  $("#wkMore").hidden=!active;
-  $("#wkList").hidden=!weekly;$("#wkReset").hidden=!weekly;
-  $("#wkHint").textContent=oneDay?"All episodes will use the same release date.":"Episode 1 uses the release date above. Each next episode is set 7 days later, and you can change any date.";
-  if(active){$("#soon").checked=false;$("#dt").disabled=false}
-  if(weekly)wkBuild();
-}
-$("#wk").onchange=e=>{if(e.target.checked)$("#oneDay").checked=false;syncEpisodeMode()};
-$("#oneDay").onchange=e=>{if(e.target.checked)$("#wk").checked=false;syncEpisodeMode()};
-$("#wkCount").oninput=()=>{if($("#wk").checked)wkBuild()};
-$("#dt").addEventListener("change",()=>{if(!$("#wkMore").hidden&&$("#wk").checked)wkBuild()});
-$("#wkReset").onclick=()=>{wkRows.forEach(r=>r.manual=false);wkBuild()};
+$("#soon").onchange=e=>{$("#dt").disabled=e.target.checked;if(e.target.checked)$("#dt").value=""};
 let activeDetailDate=null;
 function closeDateDetails(){
   const ov=$("#dateOv");ov.classList.remove("open");ov.setAttribute("aria-hidden","true");
@@ -953,25 +840,9 @@ $("#save").onclick=async()=>{
     },1400);
     return;
   }
-  const weeklySeries=pass&&modalMode==="movie"&&!$("#wkBox").hidden&&$("#wk").checked;
-  const oneDaySeries=pass&&modalMode==="movie"&&!$("#wkBox").hidden&&$("#oneDay").checked;
-  const series=weeklySeries||oneDaySeries;
-  let eps=0,epDates=null;
-  if(series){
-    eps=Math.floor(Number($("#wkCount").value));
-    if(!(eps>=2&&eps<=52))return $("#err").textContent="Total episodes must be between 2 and 52.";
-    if(!m.date)return $("#err").textContent="Choose the release date.";
-    var tags=m.genre.split(",").map(x=>x.trim()).filter(x=>x&&!/^(film|movie|web film)$/i.test(x));
-    if(!tags.some(x=>/^(series|anime|gaming)$/i.test(x)))tags.unshift("Series");
-    m.genre=tags.join(", ");
-    epDates=oneDaySeries?Array(eps).fill(m.date):[m.date].concat(wkRows.map(r=>r.date));
-    const bad=epDates.findIndex(x=>!/^\d{4}-\d{2}-\d{2}$/.test(x));
-    if(bad>=0)return $("#err").textContent="Choose a date for Episode "+(bad+1)+".";
-  }
   b.disabled=true;
   try{
-    if(series){await api("adminAddSeries",pass,m,poster,eps,epDates,editId||"");toast(oneDaySeries?eps+" episodes added on one day":eps+" episodes added, one every week")}
-    else if(editId){await api("adminUpdate",pass,editId,m,poster,!$("#apBox").hidden&&$("#apAll").checked);toast("Movie updated")}
+    if(editId){await api("adminUpdate",pass,editId,m,poster);toast("Movie updated")}
     else if(rv){done(await call());toast("Review added")}
     else{await api("adminAdd",pass,m,poster);toast("Movie added")}
     if(pass&&!isSoon(m.date)){const d=parse(m.date);view=new Date(d.getFullYear(),d.getMonth(),1)}
@@ -1342,98 +1213,6 @@ if(location.hash==="#reviews")setView("reviews");
   });
 })();
 </script>
-<script>
-/* ===== Series episodes: switch between episodes inside the review popup ===== */
-(function(){
-  const css=document.createElement("style");
-  css.textContent=".wk-check{display:flex;align-items:center;gap:8px;font-weight:600}.wk-check input{width:auto;margin:0}#wkMore{margin-top:8px}#wkBox,#apBox{margin:2px 0}#wkBox[hidden],#apBox[hidden]{display:none}.wk-ep{display:flex;align-items:center;gap:8px;margin:0 0 6px}.wk-n{flex:none;width:84px;font-size:13px;font-weight:700}.wk-ep input{flex:1;min-width:0}.wk-d{flex:none;width:34px;font-size:12px;color:var(--m)}#wkReset{margin-top:4px}.ep-foot{position:absolute;z-index:3;left:4px;right:4px;bottom:3px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}.ep-foot .movie-tile-title{position:static;display:-webkit-box;-webkit-line-clamp:2;max-width:100%;left:auto;right:auto;bottom:auto}.ep-foot.multi .movie-tile-title{-webkit-line-clamp:1}.ep-foot.has-foot{bottom:21px}.ep-foot.multi .ep-badge{font-size:8px;padding:0 3px;letter-spacing:0;border-width:1px}.ep-foot.multi .ep-badge.first{outline:0;box-shadow:1px 1px 0 #c0392b;font-size:8.5px}.ep-badge{display:inline-block;padding:1px 5px 0;border:1.5px solid #ffd27a;border-radius:3px;background:rgba(20,14,4,.88);color:#ffd27a;font:700 10px/1.5 'Courier New',ui-monospace,monospace;letter-spacing:.08em;white-space:nowrap}.ep-badge.first{background:#ffd27a;color:#2a1a00;border:2px double #2a1a00;outline:1.5px solid #ffd27a;outline-offset:0;box-shadow:2px 2px 0 #c0392b;font-size:11px;padding:1px 6px 0}@media(max-width:560px){.ep-foot{left:2px;right:2px;bottom:2px;gap:1px}.ep-foot.has-foot{bottom:15px}.ep-badge{font-size:7px;padding:0 3px;border-width:1px;letter-spacing:.03em}.ep-badge.first{font-size:7.5px;border-width:1px;outline:0;box-shadow:1px 1px 0 #c0392b}.ep-foot .movie-tile-title{display:none}}@media(max-width:380px){.ep-badge,.ep-badge.first{font-size:6px}}"+
-  ".ep-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;align-items:center}.ep-row[hidden]{display:none}.ep-row .ep-lbl{font-size:12px;font-weight:700;color:var(--m);margin-right:4px}"+
-  ".ep-chip{padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--s2);font-size:13px;font-weight:700;color:var(--t)}"+
-  ".ep-chip:hover:not(:disabled){border-color:var(--a)}.ep-chip.on{background:var(--a);border-color:var(--a);color:#fff}.ep-chip:disabled{opacity:.4;cursor:not-allowed}";
-  document.head.appendChild(css);
-  const RE=/^(.*) - Episode (\d+)$/;
-  const baseOpen=openReview;
-  window.openReview=function(id){
-    const r=baseOpen.apply(this,arguments);
-    try{
-      const box=$("#rvEps"),m=movies.find(x=>x.id===id),hit=m&&RE.exec(m.title);
-      box.replaceChildren();box.hidden=true;
-      if(!hit)return r;
-      const eps=movies.filter(x=>{const h=RE.exec(x.title);return h&&h[1]===hit[1]}).sort((a,b)=>a.date.localeCompare(b.date));
-      if(eps.length<2)return r;
-      const today=iso(new Date());
-      box.append(el("span","ep-lbl","Episodes"));
-      eps.forEach(x=>{
-        const n=RE.exec(x.title)[2],b=el("button","ep-chip"+(x.id===id?" on":""),"Ep "+n);b.type="button";
-        if(x.date>today){b.disabled=true;b.title="Releases "+fmt(x.date)}
-        else b.onclick=()=>window.openReview(x.id);
-        box.append(b);
-      });
-      box.hidden=false;
-    }catch(e){}
-    return r;
-  };
-})();
-</script>
 <script src="/genre-fix.js"></script>
 <script src="/reviews-v2.js?v=10"></script>
-
-<script>
-/* Same-day episode groups share one review poster; episode chips open each episode's own review. */
-(function(){
-  const RE=/^(.*) - Episode (\d+)$/;
-  function groupedReviewCard(group){
-    const first=group[0],hit=RE.exec(first.title),title=hit?hit[1]:first.title;
-    const c=el("button","rcard");c.type="button";
-    const pw=el("div","rcard-poster"),chip=el("span","rchip");
-    chip.append(el("span","star","★"),el("b",null,avgTxt(first)));
-    pw.append(pe(first),chip);
-    if(myRated[first.id])pw.append(el("span","rmine","You: "+myRated[first.id]));
-    if(hit&&group.length>1){
-      const epBox=el("div","review-ep-stack");
-      group.forEach(m=>{
-        const n=RE.exec(m.title)[2],b=el("button",null,"EP "+n);b.type="button";
-        b.onclick=e=>{e.stopPropagation();openReview(m.id)};
-        epBox.append(b);
-      });
-      pw.append(epBox);
-    }
-    c.append(pw,el("div","review-group-title",title),el("div","meta",group.length>1?group.length+" episodes · "+group.map(m=>avgTxt(m)).join(" / "):votesTxt(first)));
-    c.onclick=()=>openReview(first.id);return c;
-  }
-  function groupedShelf(title,groups){
-    if(!groups.length)return null;
-    const s=el("section","shelf"),h=el("h2",null,title),row=el("div","shelf-row");
-    s.dataset.k=title;h.append(el("span","count",String(groups.length)));
-    groups.forEach(g=>row.append(groupedReviewCard(g)));s.append(h,row);return s;
-  }
-  window.renderReviews=function(){
-    if(curView!=="reviews")return;
-    const box=$("#shelves"),keep={};
-    box.querySelectorAll(".shelf").forEach(s=>{keep[s.dataset.k]=s.querySelector(".shelf-row").scrollLeft});
-    box.replaceChildren();
-    const today=iso(new Date()),q=revQuery.trim().toLowerCase();
-    const rel=movies.filter(m=>m.date<=today);
-    const all=rel.filter(m=>!q||m.title.toLowerCase().includes(q)||(m.genre||"").toLowerCase().includes(q));
-    if(!all.length){
-      const e=el("div","empty");
-      e.append(el("strong",null,rel.length?"No movies match your search":"No released movies yet"),document.createTextNode(rel.length?"Try a different title or genre.":"Movies appear here as soon as their release date arrives."));
-      box.append(e);return;
-    }
-    const groups=groupSameDayEpisodes(all);
-    const byNew=(a,b)=>b[0].date.localeCompare(a[0].date)||a[0].title.localeCompare(b[0].title);
-    const shelves=[
-      groupedShelf("All movies",[...groups].sort((a,b)=>a[0].title.localeCompare(b[0].title))),
-      groupedShelf("Newest releases",[...groups].filter(g=>g[0].date>"1900-01-01").sort(byNew).slice(0,15)),
-      groupedShelf("Top rated",groups.filter(g=>g.some(m=>m.votes>0)).sort((a,b)=>Math.max(...b.map(m=>Number(m.avg)||0))-Math.max(...a.map(m=>Number(m.avg)||0))).slice(0,15))
-    ];
-    const genres={};
-    all.forEach(m=>String(m.genre||"").split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>(genres[x]=genres[x]||[]).push(m)));
-    Object.keys(genres).sort((a,b)=>genres[b].length-genres[a].length||a.localeCompare(b)).forEach(k=>shelves.push(groupedShelf(k,groupSameDayEpisodes(genres[k]))));
-    shelves.filter(Boolean).forEach(s=>box.append(s));
-    box.querySelectorAll(".shelf").forEach(s=>{if(keep[s.dataset.k])s.querySelector(".shelf-row").scrollLeft=keep[s.dataset.k]});
-  };
-})();
-</script>
-
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script></body></html>
