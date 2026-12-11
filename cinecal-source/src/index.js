@@ -522,6 +522,41 @@ async function dispatch(action, args, env, ctx, origin) {
       checkAdmin(args[0], env);
       return addSeries(args[1], args[2], args[3], env);
 
+    // Admin: turn an existing entry into episode `start` and create the other episodes after it.
+    case "adminExpandSeries": {
+      checkAdmin(args[0], env);
+      const row = await env.DB.prepare(
+        "SELECT title,date,genre,poster FROM movies WHERE id=?"
+      ).bind(args[1]).first();
+      if (!row) throw new Error("Movie not found");
+
+      const plan = args[2] || {};
+      const mode = plan.mode === "weekly" ? "weekly" : plan.mode === "oneday" ? "oneday" : "";
+      const count = parseInt(plan.count, 10);
+      const start = parseInt(plan.start, 10) || 1;
+      if (!mode) throw new Error("Unknown release option");
+      if (!(count >= 1 && count <= 60)) throw new Error("Episodes must be between 1 and 60");
+      if (!(start >= 1 && start + count - 1 <= 9999)) throw new Error("Invalid episode number");
+      if (count < 2) return 0;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date) || row.date >= "9000") {
+        throw new Error("Choose the first release date first");
+      }
+
+      const now = new Date().toISOString();
+      const stmts = [];
+      for (let i = 1; i < count; i++) {
+        stmts.push(env.DB.prepare(
+          "INSERT INTO movies (id,title,date,genre,poster,status,by,created,ep) VALUES (?,?,?,?,?,?,?,?,?)"
+        ).bind(
+          crypto.randomUUID(), row.title,
+          mode === "weekly" ? addDays(row.date, 7 * i) : row.date,
+          row.genre, row.poster, "approved", "admin", now, start + i
+        ));
+      }
+      await env.DB.batch(stmts);
+      return count - 1;
+    }
+
     case "approve": {
       checkAdmin(args[0], env);
 
