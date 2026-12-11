@@ -8,6 +8,10 @@ async function ensureSchema(env) {
   } catch (e) {
     // "duplicate column name" means it already exists: that is fine.
   }
+  try {
+    // when the movie was approved (used for "Newest" sorting on the Reviews page)
+    await env.DB.prepare("ALTER TABLE movies ADD COLUMN approved_at TEXT").run();
+  } catch (e) {}
   schemaReady = true;
 }
 
@@ -78,12 +82,12 @@ export default {
       let results;
       try {
         ({ results } = await env.DB.prepare(
-          "SELECT id,title,date,genre,poster,ep,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies WHERE status='approved' ORDER BY date ASC,title ASC,ep ASC"
+          "SELECT id,title,date,genre,poster,ep,COALESCE(approved_at,created) AS added,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies WHERE status='approved' ORDER BY date ASC,title ASC,ep ASC"
         ).all());
       } catch (e) {
         // ratings table not created yet: keep the app working without ratings
         ({ results } = await env.DB.prepare(
-          "SELECT id,title,date,genre,poster,ep,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies WHERE status='approved' ORDER BY date ASC,title ASC,ep ASC"
+          "SELECT id,title,date,genre,poster,ep,COALESCE(approved_at,created) AS added,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies WHERE status='approved' ORDER BY date ASC,title ASC,ep ASC"
         ).all());
       }
       return json({ data: results });
@@ -505,10 +509,10 @@ async function dispatch(action, args, env, ctx, origin) {
       checkAdmin(args[0], env);
 
       const { results } = await env.DB.prepare(
-        "SELECT id,title,date,genre,poster,ep,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies ORDER BY created DESC"
+        "SELECT id,title,date,genre,poster,ep,COALESCE(approved_at,created) AS added,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies ORDER BY created DESC"
       ).all()
         .catch(() => env.DB.prepare(
-          "SELECT id,title,date,genre,poster,ep,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies ORDER BY created DESC"
+          "SELECT id,title,date,genre,poster,ep,COALESCE(approved_at,created) AS added,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies ORDER BY created DESC"
         ).all());
 
       return results;
@@ -561,8 +565,8 @@ async function dispatch(action, args, env, ctx, origin) {
       checkAdmin(args[0], env);
 
       const result = await env.DB.prepare(
-        "UPDATE movies SET status='approved' WHERE id=?"
-      ).bind(args[1]).run();
+        "UPDATE movies SET status='approved', approved_at=? WHERE id=?"
+      ).bind(new Date().toISOString(), args[1]).run();
 
       if (!result.meta.changes) throw new Error("Movie not found");
       return true;
