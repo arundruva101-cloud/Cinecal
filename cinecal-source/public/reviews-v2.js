@@ -285,7 +285,7 @@
   function row(m, upc) {
     var b = el("button", "rv-row"), t = el("div", "rv-row-t");
     b.type = "button";
-    t.append(el("b", null, m.title), el("span", null, upc ? fmt(m.date) : icon(typeOf(m)) + " " + typeOf(m) + (genresOf(m)[0] ? " \u00b7 " + genresOf(m).slice(0, 2).join(", ") : "")));
+    t.append(el("b", null, upc ? dispTitle(m) : m.title), el("span", null, upc ? fmt(m.date) : icon(typeOf(m)) + " " + typeOf(m) + (m._eps ? " \u00b7 " + m._eps.length + " eps" : "") + (genresOf(m)[0] ? " \u00b7 " + genresOf(m).slice(0, 2).join(", ") : "")));
     if (upc) {
       b.append(pe(m), t);
       b.onclick = function () { if (typeof isSoon === "function" && isSoon(m.date)) { if (typeof toast === "function") toast("Release date is not announced yet"); return; } var d = parse(m.date); setView("calendar"); view = new Date(d.getFullYear(), d.getMonth(), 1); render(); if (typeof openDateDetails === "function") openDateDetails(m.date); };
@@ -388,7 +388,7 @@
   function recRow(m, onOpen) {
     var b = el("button", "rv-row rec2"), t = el("div", "rv-row-t");
     b.type = "button";
-    t.append(el("b", null, m.title));
+    t.append(el("b", null, dispTitle(m)));
     b.append(pe(m), t, el("div", "rv-row-s", "\u2605 " + m._score));
     b.onclick = onOpen;
     return b;
@@ -404,7 +404,7 @@
         if (!m || (filterTab && filterTab !== "All" && typeOf(m) !== filterTab)) return;
         seenMovie[x.movie_id] = 1;
         out.push({
-          key: "r" + x.rid, sig: m.title + "|" + m.poster + "|" + x.score,
+          key: "r" + x.rid, sig: dispTitle(m) + "|" + m.poster + "|" + x.score,
           build: function () { var c = Object.assign({}, m); c._score = x.score; return recRow(c, function () { openAnywhere(m.id); }); }
         });
       });
@@ -418,15 +418,15 @@
   function paintMostRated(host) {
     if (!host || typeof movies === "undefined" || !movies.length) return;
     var today = iso(new Date());
-    var list = movies.filter(function (m) { return m.date <= today && m.votes > 0; })
+    var list = collapseSeries(movies.filter(function (m) { return m.date <= today && m.votes > 0; }))
       .sort(function (a, b) { return b.votes - a.votes || b.avg - a.avg; }).slice(0, 4);
     var items = list.map(function (m) {
       return {
-        key: "m" + m.id, sig: m.title + "|" + m.poster + "|" + m.votes + "|" + avg(m),
+        key: "m" + m.id, sig: dispTitle(m) + "|" + m.poster + "|" + m.votes + "|" + avg(m),
         build: function () {
           var b = el("button", "rv-row"), t = el("div", "rv-row-t");
           b.type = "button";
-          t.append(el("b", null, m.title), el("span", null, m.votes + (m.votes === 1 ? " rating" : " ratings")));
+          t.append(el("b", null, m.title + (m._eps ? " \u00b7 " + m._eps.length + " eps" : "")), el("span", null, m.votes + (m.votes === 1 ? " rating" : " ratings")));
           b.append(pe(m), t, el("div", "rv-row-s", "\u2605 " + avg(m)));
           b.onclick = function () { openAnywhere(m.id); };
           return b;
@@ -444,11 +444,11 @@
   function paintExcited(host) {
     if (!host || typeof movies === "undefined" || !movies.length) return;
     var today = iso(new Date());
-    var list = movies.filter(function (m) { return m.date > today && excOf(m) > 0; })
+    var list = collapseDay(movies.filter(function (m) { return m.date > today; })).filter(function (m) { return excOf(m) > 0; })
       .sort(function (a, b) { return excOf(b) - excOf(a) || a.date.localeCompare(b.date); }).slice(0, 20);
     reconcile(sideBox(host, "exc", "\uD83D\uDD25 Most excited"), list.map(function (m) {
       return {
-        key: "x" + m.id, sig: m.title + "|" + m.poster + "|" + excOf(m) + "|" + m.date,
+        key: "x" + m.id, sig: dispTitle(m) + "|" + m.poster + "|" + excOf(m) + "|" + m.date,
         build: function () {
           var b = row(m, true), s = el("div", "rv-row-s up");
           s.innerHTML = '<svg class="fire"><use href="#fireIcon"/></svg> ' + excOf(m);
@@ -468,7 +468,7 @@
       cal.appendChild(host);
     }
     var today = iso(new Date());
-    var pool = movies.filter(function (m) { return m.date <= today && m.poster; })
+    var pool = collapseSeries(movies.filter(function (m) { return m.date <= today; })).filter(function (m) { return m.poster; })
       .sort(function (a, b) { return (b.votes || 0) - (a.votes || 0) || (b.avg || 0) - (a.avg || 0) || byDateNew(a, b); })
       .slice(0, 6);
     if (!pool.length) {
@@ -511,10 +511,10 @@
     var r = $q("#rvRecent"), u = $q("#rvUpc"), today = iso(new Date());
     if (!r || !u) return;
     paintRecent(r, tab, window.innerWidth > 900 ? (RECENT_DESKTOP_ROWS || deskN) : 15, window.innerWidth > 900);
-    var up = movies.filter(function (m) { return m.date > today && (tab === "All" || typeOf(m) === tab); })
+    var up = collapseDay(movies.filter(function (m) { return m.date > today && (tab === "All" || typeOf(m) === tab); }))
       .sort(function (a, b) { return a.date.localeCompare(b.date) || a.title.localeCompare(b.title); }).slice(0, 10);
     reconcile(sideBox(u, "upc", "\uD83D\uDCC5 Upcoming"), up.map(function (m) {
-      return { key: "u" + m.id, sig: m.title + "|" + m.poster + "|" + m.date, build: function () { var b = row(m, true); b.classList.add("rec2"); return b; } };
+      return { key: "u" + m.id, sig: dispTitle(m) + "|" + m.poster + "|" + m.date, build: function () { var b = row(m, true); b.classList.add("rec2"); return b; } };
     }), "Nothing upcoming here yet");
   }
   function paintSides() {
@@ -573,7 +573,7 @@
   window.renderReviews = function () {
     if (curView !== "reviews") return;
     var today = iso(new Date()), q = revQuery.trim().toLowerCase();
-    var rel = movies.filter(function (m) { return m.date <= today; });
+    var rel = collapseSeries(movies.filter(function (m) { return m.date <= today; }));
 
     var tabs = $q("#rvTabs"); tabs.replaceChildren();
     [["All", "\u2728"]].concat(TYPES).forEach(function (t) {
