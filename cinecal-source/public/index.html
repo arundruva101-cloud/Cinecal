@@ -1206,9 +1206,7 @@ function revCard(m){
     pw.tabIndex=0;pw.setAttribute("role","button");pw.setAttribute("aria-label","Open latest episode reviews for "+m.title);
     chip.append(el("span","star","\u2605"),el("b",null,avgTxt(m)));pw.append(pe(m),chip);
     const open=()=>openReview(m.id);pw.onclick=open;pw.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}};
-    const chips=el("div","ep-chips rc-chips");
-    m._eps.forEach(e=>{const b=el("button","ep-chip"+(myRated[e.id]?" done":""),"EP "+e.ep);b.type="button";b.setAttribute("aria-label","Review episode "+e.ep);b.onclick=ev=>{ev.stopPropagation();openReview(e.id)};chips.append(b)});
-    c.append(pw,el("div","rcard-title",m.title),el("div","meta",m._eps.length+(m._eps.length===1?" episode":" episodes")+" \u00b7 "+votesTxt(m)),chips);return c;
+    c.append(pw,el("div","rcard-title",m.title),el("div","meta",m._eps.length+(m._eps.length===1?" episode":" episodes")+" \u00b7 "+votesTxt(m)));return c;
   }
   const c=el("button","rcard"),pw=el("div","rcard-poster"),chip=el("span","rchip");
   c.type="button";chip.append(el("span","star","\u2605"),el("b",null,avgTxt(m)));
