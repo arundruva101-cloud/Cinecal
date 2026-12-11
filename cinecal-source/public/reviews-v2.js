@@ -211,6 +211,7 @@
     ".rv-pg.on{background:var(--a);border-color:var(--a);color:#fff}",
     ".rv-pg:disabled{opacity:.35;cursor:default}",
     ".rv-gap{color:var(--m);padding:0 2px}",
+    ".rv-sec .rv-sort{margin-left:auto;background:var(--s2);color:var(--t);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:600 13px Inter,sans-serif;max-width:55%}.rv-sec .rv-sort:focus-visible{outline:2px solid var(--a)}",
 
     /* ---- Calendar: same height for every month (based on a 5-week month like December) ---- */
     "#grid{--base:154px;--weeks:5}",
@@ -276,6 +277,7 @@
     '<input class="rev-search" id="revSearch" type="text" placeholder="Search titles or genres\u2026" autocomplete="off"></div>' +
     '<div class="rv-layout"><div id="rvMain"><div id="rvHero"></div><div class="rv-tabs" id="rvTabs"></div><div class="rv-genres" id="rvGenres"></div><div id="rvBody"></div></div><aside id="rvSide"><div id="rvRecent"></div><div id="rvUpc"></div></aside></div>';
 
+  var sortBy = "new", SORTS = [["new", "Newest added"], ["az", "A \u2013 Z"], ["top", "Top rated"], ["most", "Most rated"], ["rel", "Release date"]];
   var tab = "All", gen = "", hi = 0, timer = null, lastFk = "", page = 1;
   function cols() { var w = window.innerWidth; return w <= 560 ? 3 : w <= 999 ? 4 : w <= 1279 ? 5 : w <= 1499 ? 6 : 7; }
   var avg = function (m) { return m.votes > 0 ? Number(m.avg).toFixed(1) : "\u2013"; };
@@ -615,10 +617,18 @@
     var rated = list.filter(function (m) { return m.votes > 0; }).sort(byTop);
     var newest = list.filter(function (m) { return m.date > "1900-01-01"; }).sort(byNew);
     paintHero(plain ? (rated.length ? rated.slice(0, 6) : newest.slice(0, 6)) : []);
-    var fk = tab + "|" + gen + "|" + q;
+    var fk = tab + "|" + gen + "|" + q + "|" + sortBy;
     if (fk !== lastFk) { lastFk = fk; page = 1; }
 
-    var sorted = list.slice().sort(function (a, b) { return a.title.localeCompare(b.title); });
+    var byAZ = function (a, b) { return a.title.localeCompare(b.title); };
+    var sorters = {
+      az: byAZ,
+      new: function (a, b) { return String(b.added || "").localeCompare(String(a.added || "")) || byAZ(a, b); },
+      top: function (a, b) { return (b.votes > 0) - (a.votes > 0) || (b.avg || 0) - (a.avg || 0) || b.votes - a.votes || byAZ(a, b); },
+      most: function (a, b) { return (b.votes || 0) - (a.votes || 0) || (b.avg || 0) - (a.avg || 0) || byAZ(a, b); },
+      rel: function (a, b) { return b.date.localeCompare(a.date) || byAZ(a, b); }
+    };
+    var sorted = list.slice().sort(sorters[sortBy] || sorters.new);
     var per = cols() * (window.innerWidth <= 560 ? 4 : 3);
     var pages = Math.max(1, Math.ceil(sorted.length / per));
     if (page > pages) page = pages;
@@ -626,6 +636,10 @@
 
     var sec = el("h2", "rv-sec", tab === "All" ? "Everything" : icon(tab) + " " + tab);
     sec.append(el("span", "count", String(list.length)));
+    var sel = el("select", "rv-sort"); sel.setAttribute("aria-label", "Sort by");
+    SORTS.forEach(function (o) { var op = el("option", null, o[1]); op.value = o[0]; if (o[0] === sortBy) op.selected = true; sel.append(op); });
+    sel.onchange = function () { sortBy = sel.value; page = 1; renderReviews(); };
+    sec.append(sel);
     var grid = el("div", "rv-grid");
     sorted.slice((page - 1) * per, page * per).forEach(function (m) { grid.append(revCard(m)); });
     body.append(sec, grid);
