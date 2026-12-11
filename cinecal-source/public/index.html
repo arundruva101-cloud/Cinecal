@@ -726,7 +726,8 @@ function mergeGroup(g){
   const lead=g[g.length-1],votes=g.reduce((n,x)=>n+(x.votes||0),0),exc=g.reduce((n,x)=>n+(x.excited||0),0);
   const avg=votes?Math.round(g.reduce((n,x)=>n+(x.avg||0)*(x.votes||0),0)/votes*10)/10:null;
   const withP=g.find(x=>x.poster);
-  return Object.assign({},lead,{poster:lead.poster||(withP&&withP.poster)||"",_eps:g,_epText:epText(g.map(x=>x.ep)),votes,avg,excited:exc})}
+  const added=g.reduce((a,x)=>x.added&&x.added>a?x.added:a,"");
+  return Object.assign({},lead,{added,poster:lead.poster||(withP&&withP.poster)||"",_eps:g,_epText:epText(g.map(x=>x.ep)),votes,avg,excited:exc})}
 const collapseSeries=list=>groupBy(list,false).map(mergeGroup);
 const collapseDay=list=>groupBy(list,true).map(mergeGroup);
 const dispTitle=m=>m._eps?m.title+" \u00b7 EP "+m._epText:m.ep>0?m.title+" \u00b7 EP "+m.ep:m.title;
