@@ -1,6 +1,6 @@
 // CineCal service worker: app shell caching. Live data (/api, /poster) always goes to the network.
-const CACHE = 'cinecal-v1';
-const SHELL = ['/', '/genre-fix.js', '/reviews-v2.js?v=10', '/favicon.png?v=2', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest'];
+const CACHE = 'cinecal-v2';
+const SHELL = ['/', '/genre-fix.js', '/reviews-v2.js?v=11', '/favicon.png?v=2', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting()));
