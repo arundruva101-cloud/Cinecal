@@ -429,6 +429,67 @@ async function dispatch(action, args, env, ctx, origin) {
       checkAdmin(args[0], env);
       return addMovie(args[1], args[2], "approved", "admin", env);
 
+    // Admin only: weekly series. One poster upload, then one movie row per episode,
+    // titled "<Name> - Episode N". args: pass, movie, posterData, count, dates[], existingId.
+    // dates[] holds one date per episode (the admin can change any of them); without it every
+    // episode is 7 days after the previous one. With existingId, that movie becomes Episode 1.
+    case "adminAddSeries": {
+      checkAdmin(args[0], env);
+
+      const base = String(args[1]?.title || "").trim().slice(0, 60);
+      const count = Math.floor(Number(args[3]));
+      const existingId = String(args[5] || "");
+      if (!base) throw new Error("Title and date are required");
+      if (!(count >= 2 && count <= 52)) throw new Error("Episodes must be between 2 and 52");
+
+      const first = cleanMovie({ ...args[1], title: base + " - Episode 1" });
+
+      let dates;
+      if (Array.isArray(args[4])) {
+        dates = args[4].map(String);
+        if (dates.length !== count || dates.some(d => !/^\d{4}-\d{2}-\d{2}$/.test(d))) {
+          throw new Error("Every episode needs a valid date");
+        }
+        dates[0] = first.date;
+      } else {
+        const [y, mo, d] = first.date.split("-").map(Number);
+        dates = Array.from({ length: count }, (_, i) =>
+          new Date(Date.UTC(y, mo - 1, d + 7 * i)).toISOString().slice(0, 10));
+      }
+
+      const dup = await env.DB.prepare(
+        "SELECT id FROM movies WHERE lower(title)=lower(?) AND id<>?"
+      ).bind(first.title, existingId).first();
+      if (dup) throw new Error("This series is already on CineCal");
+
+      let current = null;
+      if (existingId) {
+        current = await env.DB.prepare("SELECT id,poster FROM movies WHERE id=?").bind(existingId).first();
+        if (!current) throw new Error("Movie not found");
+      }
+
+      const uploaded = await savePoster(args[2], env);
+      const poster = uploaded || (current ? current.poster : "");
+      const now = new Date().toISOString();
+      const stmts = [];
+
+      for (let i = 0; i < count; i++) {
+        const title = base + " - Episode " + (i + 1);
+        if (i === 0 && current) {
+          stmts.push(env.DB.prepare(
+            "UPDATE movies SET title=?,date=?,genre=?,poster=? WHERE id=?"
+          ).bind(title, dates[0], first.genre, poster, existingId));
+        } else {
+          stmts.push(env.DB.prepare(
+            "INSERT INTO movies (id,title,date,genre,poster,status,by,created) VALUES (?,?,?,?,?,?,?,?)"
+          ).bind(crypto.randomUUID(), title, dates[i], first.genre, poster, "approved", "admin", now));
+        }
+      }
+
+      await env.DB.batch(stmts);
+      return { count };
+    }
+
     case "approve": {
       checkAdmin(args[0], env);
 
@@ -482,6 +543,21 @@ async function dispatch(action, args, env, ctx, origin) {
         m.title, m.date, m.genre,
         uploaded || current.poster, args[1]
       ).run();
+
+      // Optional: copy this poster and genre to every episode of the same series.
+      if (args[4] === true) {
+        const hit = /^(.*) - Episode (\d+)$/.exec(m.title);
+        if (hit) {
+          const { results: sibs } = await env.DB.prepare(
+            "SELECT id,title FROM movies WHERE title LIKE ? ESCAPE '\\'"
+          ).bind(hit[1].replace(/[\\%_]/g, "\\$&") + " - Episode %").all();
+          const stmts = sibs
+            .filter(x => { const h = /^(.*) - Episode (\d+)$/.exec(x.title); return h && h[1] === hit[1]; })
+            .map(x => env.DB.prepare("UPDATE movies SET poster=?,genre=? WHERE id=?")
+              .bind(uploaded || current.poster, m.genre, x.id));
+          if (stmts.length) await env.DB.batch(stmts);
+        }
+      }
 
       if (uploaded && current.poster) {
         console.log("Poster replaced for '" + current.title + "'. Delete the old Drive file manually, ID: " + current.poster);
