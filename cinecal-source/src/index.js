@@ -63,12 +63,12 @@ export default {
       let results;
       try {
         ({ results } = await env.DB.prepare(
-          "SELECT id,title,date,genre,poster,release_option AS releaseOption,series_name AS seriesName,episode_number AS episodeNumber,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
+          "SELECT id,title,date,genre,poster,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
         ).all());
       } catch (e) {
         // ratings table not created yet: keep the app working without ratings
         ({ results } = await env.DB.prepare(
-          "SELECT id,title,date,genre,poster,release_option AS releaseOption,series_name AS seriesName,episode_number AS episodeNumber,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
+          "SELECT id,title,date,genre,poster,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
         ).all());
       }
       return json({ data: results });
@@ -148,24 +148,15 @@ function cleanMovie(movie) {
     throw new Error("Title and date are required");
   }
 
-  const releaseOption = ["coming_soon", "every_week", "all_in_one_day"].includes(String(movie?.releaseOption || ""))
-    ? String(movie.releaseOption)
-    : (date >= "9000-01-01" ? "coming_soon" : "all_in_one_day");
-  const seriesName = String(movie?.seriesName || "").trim().slice(0, 100);
-  const episodeNumber = String(movie?.episodeNumber || "").trim().slice(0, 20);
-  if (episodeNumber && !seriesName) throw new Error("Enter the series name to group this episode");
   return {
     title,
     date,
-    genre: String(movie?.genre || "").trim().slice(0, 500),
-    releaseOption,
-    seriesName,
-    episodeNumber
+    genre: String(movie?.genre || "").trim().slice(0, 500)
   };
 }
 
 // Uploads a poster to Google Drive and returns the file ID.
-// Poster files remain in Google Drive when a movie record is removed.
+// (Deleting posters from Drive is done manually.)
 async function savePoster(data, env) {
   if (!data || typeof data !== "string" || !data.startsWith("data:image/")) {
     return "";
@@ -208,31 +199,14 @@ async function savePoster(data, env) {
 
 async function addMovie(movie, posterData, status, by, env) {
   const m = cleanMovie(movie);
-  if (m.seriesName && m.episodeNumber) {
-    const duplicateEpisode = await env.DB.prepare(
-      "SELECT id FROM movies WHERE date=? AND lower(series_name)=lower(?) AND lower(episode_number)=lower(?) LIMIT 1"
-    ).bind(m.date, m.seriesName, m.episodeNumber).first();
-    if (duplicateEpisode) throw new Error("This episode is already listed for this series and date");
-  }
-
-  // Reuse the first poster already attached to this series/date group.
-  // This keeps separate episode review records without uploading duplicate poster files.
-  let poster = "";
-  if (m.seriesName) {
-    const existingGroup = await env.DB.prepare(
-      "SELECT poster FROM movies WHERE date=? AND lower(series_name)=lower(?) AND poster<>'' ORDER BY created ASC LIMIT 1"
-    ).bind(m.date, m.seriesName).first();
-    poster = existingGroup?.poster || await savePoster(posterData, env);
-  } else {
-    poster = await savePoster(posterData, env);
-  }
+  const poster = await savePoster(posterData, env);
   const id = crypto.randomUUID();
 
   await env.DB.prepare(
-    "INSERT INTO movies (id,title,date,genre,poster,status,by,created,release_option,series_name,episode_number) VALUES (?,?,?,?,?,?,?,?,?,?,?)"
+    "INSERT INTO movies (id,title,date,genre,poster,status,by,created) VALUES (?,?,?,?,?,?,?,?)"
   ).bind(
     id, m.title, m.date, m.genre, poster, status, by,
-    new Date().toISOString(), m.releaseOption, m.seriesName, m.episodeNumber
+    new Date().toISOString()
   ).run();
 
   return true;
@@ -330,8 +304,8 @@ async function dispatch(action, args, env, ctx, origin) {
 
       await env.DB.batch([
         env.DB.prepare(
-          "INSERT INTO movies (id,title,date,genre,poster,status,by,created,release_option,series_name,episode_number) VALUES (?,?,?,?,?,?,?,?,?,?,?)"
-        ).bind(id, m.title, m.date, m.genre, poster, isAdmin ? "approved" : "pending", isAdmin ? "admin" : "visitor", now, m.releaseOption, m.seriesName, m.episodeNumber),
+          "INSERT INTO movies (id,title,date,genre,poster,status,by,created) VALUES (?,?,?,?,?,?,?,?)"
+        ).bind(id, m.title, m.date, m.genre, poster, isAdmin ? "approved" : "pending", isAdmin ? "admin" : "visitor", now),
         env.DB.prepare(
           "INSERT INTO ratings (movie_id,voter,score,comment,name,created) VALUES (?,?,?,?,?,?)"
         ).bind(id, voter, score, comment, name, now)
@@ -442,10 +416,10 @@ async function dispatch(action, args, env, ctx, origin) {
       checkAdmin(args[0], env);
 
       const { results } = await env.DB.prepare(
-        "SELECT id,title,date,genre,poster,status,created,release_option AS releaseOption,series_name AS seriesName,episode_number AS episodeNumber,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies ORDER BY created DESC"
+        "SELECT id,title,date,genre,poster,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies ORDER BY created DESC"
       ).all()
         .catch(() => env.DB.prepare(
-          "SELECT id,title,date,genre,poster,status,created,release_option AS releaseOption,series_name AS seriesName,episode_number AS episodeNumber,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies ORDER BY created DESC"
+          "SELECT id,title,date,genre,poster,status,created,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies ORDER BY created DESC"
         ).all());
 
       return results;
@@ -503,10 +477,10 @@ async function dispatch(action, args, env, ctx, origin) {
       const uploaded = await savePoster(args[3], env);
 
       await env.DB.prepare(
-        "UPDATE movies SET title=?,date=?,genre=?,poster=?,release_option=?,series_name=?,episode_number=? WHERE id=?"
+        "UPDATE movies SET title=?,date=?,genre=?,poster=? WHERE id=?"
       ).bind(
         m.title, m.date, m.genre,
-        uploaded || current.poster, m.releaseOption, m.seriesName, m.episodeNumber, args[1]
+        uploaded || current.poster, args[1]
       ).run();
 
       if (uploaded && current.poster) {
