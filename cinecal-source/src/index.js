@@ -99,14 +99,6 @@ const RATING_COLS =
 
 const VOTER_RE = /^[a-zA-Z0-9-]{8,64}$/;
 
-// Every row of one weekly series: "<base> - Episode N".
-async function episodeSiblings(base, env) {
-  const { results } = await env.DB.prepare(
-    "SELECT id,title FROM movies WHERE title LIKE ? ESCAPE '\\'"
-  ).bind(base.replace(/[\\%_]/g, "\\$&") + " - Episode %").all();
-  return results.filter(x => { const h = /^(.*) - Episode (\d+)$/.exec(x.title); return h && h[1] === base; });
-}
-
 // Average, vote count, this voter's own rating, and the latest written reviews.
 async function reviewData(movieId, voter, env) {
   const stats = await env.DB.prepare(
@@ -498,64 +490,6 @@ async function dispatch(action, args, env, ctx, origin) {
       return { count };
     }
 
-    // Admin only: a show whose seasons are already out. Creates "<Name> - Season N" rows that all
-    // share one poster, so every season gets its own rating and its own reviews.
-    // args: pass, movie, posterData, count, existingId.
-    // existingId named "<Name>" becomes Season 1. If it is already "<Name> - Season K",
-    // only the missing seasons up to count are added (nothing existing is overwritten).
-    case "adminAddSeasons": {
-      checkAdmin(args[0], env);
-
-      const count = Math.floor(Number(args[3]));
-      const existingId = String(args[4] || "");
-      if (!(count >= 2 && count <= 30)) throw new Error("Seasons must be between 2 and 30");
-
-      const first = cleanMovie({ ...(args[1] || {}), date: args[1]?.date || "1900-01-01" });
-      const hit = /^(.*) - Season (\d+)$/.exec(first.title);
-      const base = (hit ? hit[1] : first.title).trim().slice(0, 60);
-      if (!base) throw new Error("Title and date are required");
-      if (hit && Number(hit[2]) > count) throw new Error("Total seasons must be at least " + hit[2]);
-
-      let current = null;
-      if (existingId) {
-        current = await env.DB.prepare("SELECT id,poster,status FROM movies WHERE id=?").bind(existingId).first();
-        if (!current) throw new Error("Movie not found");
-      }
-
-      const { results: have } = await env.DB.prepare(
-        "SELECT id,title FROM movies WHERE title LIKE ? ESCAPE '\\'"
-      ).bind(base.replace(/[\\%_]/g, "\\$&") + " - Season %").all();
-      const taken = new Map(have.map(x => [x.title.toLowerCase(), x.id]));
-
-      const uploaded = await savePoster(args[2], env);
-      const poster = uploaded || (current ? current.poster : "");
-      const status = current ? current.status : "approved";
-      const now = new Date().toISOString();
-      const stmts = [];
-      let added = 0;
-
-      for (let i = 1; i <= count; i++) {
-        const title = base + " - Season " + i;
-        const owner = taken.get(title.toLowerCase());
-        const isSelf = current && ((hit && Number(hit[2]) === i) || (!hit && i === 1));
-
-        if (isSelf) {
-          if (owner && owner !== current.id) throw new Error('"' + title + '" is already on CineCal');
-          stmts.push(env.DB.prepare(
-            "UPDATE movies SET title=?,date=?,genre=?,poster=? WHERE id=?"
-          ).bind(title, first.date, first.genre, poster, current.id));
-        } else if (!owner) {
-          stmts.push(env.DB.prepare(
-            "INSERT INTO movies (id,title,date,genre,poster,status,by,created) VALUES (?,?,?,?,?,?,?,?)"
-          ).bind(crypto.randomUUID(), title, first.date, first.genre, poster, status, "admin", now));
-          added++;
-        }
-      }
-
-      if (stmts.length) await env.DB.batch(stmts);
-      return { count, added };
-    }
-
     case "approve": {
       checkAdmin(args[0], env);
 
@@ -595,12 +529,6 @@ async function dispatch(action, args, env, ctx, origin) {
 
       const m = cleanMovie(args[2]);
 
-      // args[5] === true: release EVERY episode of this series on the date in the form.
-      const sameDay = args[5] === true;
-      if (sameDay && (m.date === "1900-01-01" || m.date >= "9000-01-01")) {
-        throw new Error("Choose a real release date first");
-      }
-
       const current = await env.DB.prepare(
         "SELECT title,poster FROM movies WHERE id=?"
       ).bind(args[1]).first();
@@ -627,16 +555,6 @@ async function dispatch(action, args, env, ctx, origin) {
             .filter(x => { const h = /^(.*) - Episode (\d+)$/.exec(x.title); return h && h[1] === hit[1]; })
             .map(x => env.DB.prepare("UPDATE movies SET poster=?,genre=? WHERE id=?")
               .bind(uploaded || current.poster, m.genre, x.id));
-          if (stmts.length) await env.DB.batch(stmts);
-        }
-      }
-
-      // Optional: put every episode of this series on one day (undo for "every week").
-      if (sameDay) {
-        const hit = /^(.*) - Episode (\d+)$/.exec(m.title);
-        if (hit) {
-          const sibs = await episodeSiblings(hit[1], env);
-          const stmts = sibs.map(x => env.DB.prepare("UPDATE movies SET date=? WHERE id=?").bind(m.date, x.id));
           if (stmts.length) await env.DB.batch(stmts);
         }
       }
