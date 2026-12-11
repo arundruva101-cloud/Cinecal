@@ -485,10 +485,6 @@ body.in-rev #revBtn{background:linear-gradient(135deg,#38bdf8,#2563eb)!important
 body.in-rev #revBtn:hover{filter:brightness(1.1)}
 @keyframes calPulse{0%{box-shadow:0 0 0 0 rgba(56,189,248,.5)}70%,100%{box-shadow:0 0 0 9px rgba(56,189,248,0)}}
 #soonRow{display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:600;cursor:pointer}#soonRow[hidden]{display:none!important}
-.ep-badges{display:flex;flex-wrap:wrap;gap:2px;max-width:100%}
-#snBox,#sdBox{margin:2px 0}#snBox[hidden],#sdBox[hidden]{display:none}
-#snBox input[type=number]{max-width:140px}
-.ep-foot.multi .ep-badges{gap:1px}
 </style></head><body>
 <div id="splash" role="status" aria-live="polite" aria-label="Loading">
   <div class="glow"></div>
@@ -564,12 +560,10 @@ setTimeout(()=>CineLoader.done(),12000);
     <label for="wkCount">Total episodes</label><input type="number" id="wkCount" min="2" max="52" value="8" inputmode="numeric">
     <div class="hint" style="margin:8px 0">Episode 1 uses the release date above. Each next episode is set 7 days later, and you can change any date.</div>
     <div id="wkList"></div>
-    <button type="button" class="btn sm" id="wkReset">Reset all to every 7 days</button> <button type="button" class="btn sm" id="wkSame">Release all on the same day</button>
+    <button type="button" class="btn sm" id="wkReset">Reset all to every 7 days</button>
   </div>
 </div>
 <div id="apBox" hidden><label class="wk-check"><input type="checkbox" id="apAll"> Apply this poster and genre to all episodes of this series</label></div>
-<div id="sdBox" hidden><label class="wk-check"><input type="checkbox" id="sdAll"> Release ALL episodes on the same day</label><div class="hint" style="margin:6px 0 0">Every episode of this series gets the release date above. Use this when the whole series is out at once.</div></div>
-<div id="snBox" hidden><label for="snCount">Seasons already released (admin only)</label><input type="number" id="snCount" min="2" max="30" value="" inputmode="numeric" placeholder="e.g. 4"><div class="hint" style="margin:6px 0 0">Type the number of seasons. Each season gets its own card in Reviews, with this same poster, so people can review every season separately. Leave empty for a normal movie.</div></div>
 <div class="genre-field" id="genreField">
   <label for="gn" id="gnLabel">Genre</label>
   <div class="genre-control">
@@ -646,27 +640,6 @@ const msg=e=>(e&&e.message||String(e)).replace(/^Error:\s*/,"");
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function pe(m){if(m.poster){const i=el("img","poster");i.src=purl(m.poster);i.alt=m.title+" poster";return i}return el("div","poster",(m.title[0]||"?").toUpperCase())}
 const EPRE=/^(.*) - Episode (\d+)$/;
-const SERRE=/^(.*) - (Episode|Season) (\d+)$/;
-function serInfo(t){const h=SERRE.exec(String(t));return h?{base:h[1],kind:h[2]==="Season"?"S":"EP",n:Number(h[3])}:null}
-/* [1,2,3,5] -> ["1–3","5"] */
-function numRanges(ns){ns=[...new Set(ns)].sort((a,b)=>a-b);const out=[];let s=ns[0],p=ns[0];for(let i=1;i<=ns.length;i++){const v=ns[i];if(v===p+1){p=v;continue}out.push(s===p?String(s):s+"–"+p);s=v;p=v}return out}
-/* Calendar day: episodes (or seasons) of the same show on the same day become ONE poster with number badges under it. */
-function groupDay(list){
-  const out=[],idx={};
-  list.forEach(m=>{
-    const si=serInfo(m.title);
-    if(!si){out.push(m);return}
-    const k=si.kind+"|"+si.base;
-    if(idx[k]===undefined){idx[k]=out.length;out.push({grp:[],base:si.base,kind:si.kind})}
-    out[idx[k]].grp.push({m,n:si.n});
-  });
-  return out.map(x=>{
-    if(!x.grp)return x;
-    const g=x.grp.sort((a,b)=>a.n-b.n);
-    if(g.length===1)return g[0].m;
-    return Object.assign({},g[0].m,{title:x.base,grp:g,kind:x.kind,excited:Math.max(...g.map(z=>z.m.excited||0))});
-  });
-}
 const CAL_ICON="\uD83D\uDCC5"; /* icon on the Calendar button (reviews page). Swap: \uD83C\uDF7F popcorn, \uD83C\uDFAC clapper, \uD83C\uDF19 moon */
 const SOON_BASE="9000-01-01",isSoon=s=>String(s)>=SOON_BASE;
 const nextSoonDate=()=>{const xs=movies.map(m=>m.date).filter(isSoon).sort();if(!xs.length)return SOON_BASE;const d=parse(xs[xs.length-1]);return iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))};
@@ -729,18 +702,14 @@ function render(){
   for(let i=0;i<rows*7;i++){
     const d=new Date(y,mo,1-f0+i),s=iso(d),cell=el("div","day"+(d.getMonth()!==mo?" out":"")+(s===today?" today":"")+(s===highlightDate?" selected-date":""));
     cell.append(el("span","num",String(d.getDate())));
-    const ms=groupDay(movies.filter(m=>m.date===s).sort((a,b)=>a.title.localeCompare(b.title)));
+    const ms=movies.filter(m=>m.date===s).sort((a,b)=>a.title.localeCompare(b.title));
     if(ms.length){
       const cap=PHONE.matches?2:4,multi=ms.length>1,visible=ms.slice(0,cap),t=el("div","thumbs count-"+visible.length),anyExc=multi&&visible.some(m=>m.excited>0);
       if(multi)cell.classList.add("multi");
       visible.forEach((m,index)=>{
         const tile=el("div","movie-tile"),p=pe(m),label=el("span","movie-tile-title",m.title);
         p.title=m.title;tile.title=m.title;tile.append(p,label);
-        {const gi=m.grp?{base:m.title,kind:m.kind,ns:m.grp.map(z=>z.n)}:(()=>{const q=serInfo(m.title);return q?{base:q.base,kind:q.kind,ns:[q.n]}:null})();
-          if(gi){const foot=el("span","ep-foot"+(multi?" multi":"")+((multi?anyExc:m.excited>0)?" has-foot":"")),bs=el("span","ep-badges"),rs=numRanges(gi.ns),shown=rs.length>3?rs.slice(0,2):rs;
-            shown.forEach(r=>{const b=el("span","ep-badge"+(/^1(?!\d)/.test(r)?" first":""),gi.kind+" "+r);b.setAttribute("aria-label",(gi.kind==="S"?"Season ":"Episode ")+r);bs.append(b)});
-            if(rs.length>3)bs.append(el("span","ep-badge","+"+(rs.length-2)));
-            label.textContent=gi.base;foot.append(bs,label);tile.append(foot)}}
+        {const eh=EPRE.exec(m.title);if(eh){const n=Number(eh[2]),foot=el("span","ep-foot"+(multi?" multi":"")+((multi?anyExc:m.excited>0)?" has-foot":"")),bd=el("span","ep-badge"+(n===1?" first":""),"EP "+n);bd.setAttribute("aria-label","Episode "+n);label.textContent=eh[1];foot.append(bd,label);tile.append(foot)}}
         if(multi){if(anyExc){const f=el("span","movie-tile-foot");if(m.excited>0)f.append(excBadge("movie-tile-exc",m.excited));tile.append(f)}}
         else if(m.excited>0){tile.classList.add("has-exc");const f=el("span","movie-tile-foot");f.append(excBadge("movie-tile-exc",m.excited));tile.append(f)}
         if(ms.length>cap&&index===cap-1)tile.append(el("span","movie-tile-more","+"+(ms.length-(cap-1))));
@@ -812,7 +781,7 @@ function openM(m,date,mode){
   {const sr=$("#soonRow"),sc=$("#soon");sr.hidden=!(pass&&!rv);sc.checked=!!(m&&isSoon(m.date));$("#dt").disabled=sc.checked}
   $("#nrBox").hidden=!rv;{const dl=$("#dtLabel");if(dl)dl.textContent=rv?"Release date (optional)":"Release date"}{const gl=$("#gnLabel")||document.querySelector("#gpField label");if(gl)gl.textContent=rv?"Genre (optional)":"Genre"}
   if(rv){nrScore=0;buildNr();$("#nrText").value="";try{$("#nrName").value=localStorage.getItem(NAME_KEY)||""}catch(e){$("#nrName").value=""}}
-  {const ep=!!(m&&EPRE.test(m.title));$("#wkBox").hidden=!(pass&&!rv&&!ep);$("#apBox").hidden=!(pass&&!rv&&ep);$("#apAll").checked=false;$("#wk").checked=false;$("#wkMore").hidden=true;$("#wkCount").value=8;wkRows=[];$("#wkList").replaceChildren();$("#sdBox").hidden=!(pass&&!rv&&ep);$("#sdAll").checked=false;$("#snBox").hidden=!(pass&&!rv&&!ep);$("#snCount").value=""}
+  {const ep=!!(m&&EPRE.test(m.title));$("#wkBox").hidden=!(pass&&!rv&&!ep);$("#apBox").hidden=!(pass&&!rv&&ep);$("#apAll").checked=false;$("#wk").checked=false;$("#wkMore").hidden=true;$("#wkCount").value=8;wkRows=[];$("#wkList").replaceChildren()}
   setP(null,m?purl(m.poster):null);$("#ov").classList.add("open");setTimeout(()=>$("#nm").focus(),30)}
 const closeM=()=>$("#ov").classList.remove("open");
 $("#soon").onchange=e=>{$("#dt").disabled=e.target.checked;if(e.target.checked){$("#dt").value="";$("#wk").checked=false;$("#wkMore").hidden=true}};
@@ -841,7 +810,6 @@ $("#wk").onchange=e=>{
 };
 $("#wkCount").oninput=wkBuild;$("#dt").addEventListener("change",()=>{if(!$("#wkMore").hidden)wkBuild()});
 $("#wkReset").onclick=()=>{wkRows.forEach(r=>r.manual=false);wkBuild()};
-$("#wkSame").onclick=()=>{const dv=$("#dt").value;if(!dv)return $("#err").textContent="Choose the first release date above.";wkBuild();wkRows.forEach(r=>{r.date=dv;r.manual=true});wkBuild()};
 let activeDetailDate=null;
 function closeDateDetails(){
   const ov=$("#dateOv");ov.classList.remove("open");ov.setAttribute("aria-hidden","true");
@@ -912,14 +880,6 @@ $("#save").onclick=async()=>{
     return;
   }
   const series=pass&&modalMode==="movie"&&!$("#wkBox").hidden&&$("#wk").checked;
-  const seasons=pass&&modalMode==="movie"&&!$("#snBox").hidden?Math.floor(Number($("#snCount").value)):0;
-  const sameDay=!!(pass&&modalMode==="movie"&&!$("#sdBox").hidden&&$("#sdAll").checked);
-  if(seasons){
-    if(series)return $("#err").textContent="Choose either weekly episodes or seasons, not both.";
-    if($("#soon").checked)return $("#err").textContent="Seasons are for shows that are already out. Untick Coming soon.";
-    if(!(seasons>=2&&seasons<=30))return $("#err").textContent="Seasons must be between 2 and 30.";
-  }
-  if(sameDay&&(!m.date||m.date==="1900-01-01"||isSoon(m.date)))return $("#err").textContent="Choose the release date above for all episodes.";
   let eps=0,epDates=null;
   if(series){
     eps=Math.floor(Number($("#wkCount").value));
@@ -935,8 +895,7 @@ $("#save").onclick=async()=>{
   b.disabled=true;
   try{
     if(series){await api("adminAddSeries",pass,m,poster,eps,epDates,editId||"");toast(eps+" episodes added, one every week")}
-    else if(seasons){const r=await api("adminAddSeasons",pass,m,poster,seasons,editId||"");toast(seasons+" seasons ready"+(r&&r.added?" ("+r.added+" new)":""))}
-    else if(editId){await api("adminUpdate",pass,editId,m,poster,!$("#apBox").hidden&&$("#apAll").checked,sameDay);toast(sameDay?"All episodes now release on the same day":"Movie updated")}
+    else if(editId){await api("adminUpdate",pass,editId,m,poster,!$("#apBox").hidden&&$("#apAll").checked);toast("Movie updated")}
     else if(rv){done(await call());toast("Review added")}
     else{await api("adminAdd",pass,m,poster);toast("Movie added")}
     if(pass&&!isSoon(m.date)){const d=parse(m.date);view=new Date(d.getFullYear(),d.getMonth(),1)}
@@ -1149,29 +1108,11 @@ window.addEventListener("hashchange",()=>setView(location.hash==="#reviews"?"rev
 const avgTxt=m=>m.votes>0?Number(m.avg).toFixed(1):"–";
 const votesTxt=m=>m.votes>0?m.votes+(m.votes===1?" rating":" ratings"):"Be the first to rate";
 
-/* Reviews shelves: all episodes of one series share ONE poster card (episode chips are inside the popup).
-   Seasons stay separate cards so every season can be reviewed on its own. */
-function groupRev(list){
-  const out=[],idx={};
-  list.forEach(m=>{
-    const hh=EPRE.exec(m.title);
-    if(!hh){out.push(m);return}
-    const k=hh[1];
-    if(idx[k]===undefined){idx[k]=out.length;out.push({base:k,eps:[]})}
-    out[idx[k]].eps.push({m,n:Number(hh[2])});
-  });
-  return out.map(x=>{
-    if(!x.eps)return x;
-    const e=x.eps.sort((a,b)=>b.m.date.localeCompare(a.m.date)||b.n-a.n);
-    const tv=e.reduce((t,z)=>t+(z.m.votes||0),0),ws=e.reduce((t,z)=>t+(z.m.votes?Number(z.m.avg)*z.m.votes:0),0);
-    return Object.assign({},e[0].m,{title:x.base,grpEps:e.length,votes:tv,avg:tv?Math.round(ws/tv*10)/10:null});
-  });
-}
 function revCard(m){
   const c=el("button","rcard"),pw=el("div","rcard-poster"),chip=el("span","rchip");
   c.type="button";chip.append(el("span","star","★"),el("b",null,avgTxt(m)));
-  pw.append(pe(m),chip);if(!m.grpEps&&myRated[m.id])pw.append(el("span","rmine","You: "+myRated[m.id]));
-  c.append(pw,el("div","rcard-title",m.title),el("div","meta",(m.grpEps?m.grpEps+(m.grpEps===1?" episode · ":" episodes · "):"")+votesTxt(m)));
+  pw.append(pe(m),chip);if(myRated[m.id])pw.append(el("span","rmine","You: "+myRated[m.id]));
+  c.append(pw,el("div","rcard-title",m.title),el("div","meta",votesTxt(m)));
   c.onclick=()=>openReview(m.id);return c;
 }
 function shelf(title,list){
@@ -1186,7 +1127,7 @@ function renderReviews(){
   box.querySelectorAll(".shelf").forEach(s=>{keep[s.dataset.k]=s.querySelector(".shelf-row").scrollLeft});
   box.replaceChildren();
   const today=iso(new Date()),q=revQuery.trim().toLowerCase();
-  const rel=groupRev(movies.filter(m=>m.date<=today));
+  const rel=movies.filter(m=>m.date<=today);
   const all=rel.filter(m=>!q||m.title.toLowerCase().includes(q)||(m.genre||"").toLowerCase().includes(q));
   if(!all.length){
     const e=el("div","empty");
