@@ -757,7 +757,12 @@ function render(){
          tile.append(p);
          if(group.length>1){
            const stack=el("div","ep-stack");
-           group.forEach(x=>stack.append(el("span",null,"EP "+EPRE.exec(x.title)[2])));
+           const episodeNums=group.map(x=>Number(EPRE.exec(x.title)[2])).sort((a,b)=>a-b);
+           const consecutive=episodeNums.every((n,i)=>i===0||n===episodeNums[i-1]+1);
+           const episodeLabel="EP "+(consecutive?episodeNums[0]+"-"+episodeNums[episodeNums.length-1]:episodeNums.join(", "));
+           const badge=el("span",null,episodeLabel);
+           badge.setAttribute("aria-label","Episodes "+episodeNums.join(", "));
+           stack.append(badge);
            tile.append(stack);
          }else{
            const label=el("span","movie-tile-title",m.title);tile.append(label);
