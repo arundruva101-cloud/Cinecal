@@ -36,7 +36,6 @@ export default {
         const out = new Response(imageResponse.body, {
           headers: {
             "Content-Type": contentType,
-            // poster ids never change content, so browsers and the edge can keep them for a year
             "Cache-Control": "public, max-age=31536000, immutable"
           }
         });
@@ -48,7 +47,6 @@ export default {
     }
 
     if (url.pathname === "/api/recent" && request.method === "GET") {
-      // Latest ratings/reviews on approved movies only.
       let rows = [];
       try {
         ({ results: rows } = await env.DB.prepare(
@@ -67,7 +65,6 @@ export default {
           "SELECT id,title,date,genre,poster,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited," + RATING_COLS + " FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
         ).all());
       } catch (e) {
-        // ratings table not created yet: keep the app working without ratings
         ({ results } = await env.DB.prepare(
           "SELECT id,title,date,genre,poster,(SELECT COUNT(*) FROM excited e WHERE e.movie_id=movies.id) AS excited,NULL AS avg,0 AS votes FROM movies WHERE status='approved' ORDER BY date ASC,title ASC"
         ).all());
@@ -100,7 +97,6 @@ const RATING_COLS =
 
 const VOTER_RE = /^[a-zA-Z0-9-]{8,64}$/;
 
-// Average, vote count, this voter's own rating, and the latest written reviews.
 async function reviewData(movieId, voter, env) {
   const stats = await env.DB.prepare(
     "SELECT ROUND(AVG(score),1) AS avg, COUNT(*) AS votes FROM ratings WHERE movie_id=?"
@@ -120,7 +116,6 @@ async function reviewData(movieId, voter, env) {
   return { avg: stats?.avg ?? null, votes: stats?.votes || 0, mine: mine || null, list: results };
 }
 
-// Released = release date is today or earlier (+14h slack so every timezone works).
 function releasedLimit() {
   return new Date(Date.now() + 14 * 3600 * 1000).toISOString().slice(0, 10);
 }
@@ -156,8 +151,6 @@ function cleanMovie(movie) {
   };
 }
 
-// Uploads a poster to Google Drive and returns the file ID.
-// (Deleting posters from Drive is done manually.)
 async function savePoster(data, env) {
   if (!data || typeof data !== "string" || !data.startsWith("data:image/")) {
     return "";
@@ -265,8 +258,6 @@ async function dispatch(action, args, env, ctx, origin) {
       return saved;
     }
 
-    // Visitors (or admin) add an already-released movie together with their first review.
-    // Visitor entries wait for approval; admin entries are published right away.
     case "submitReview": {
       const adminPass = String(args[6] || "");
       const isAdmin = adminPass !== "";
@@ -281,7 +272,6 @@ async function dispatch(action, args, env, ctx, origin) {
       if (!(score >= 1 && score <= 10)) throw new Error("Rating must be between 1 and 10");
       if (!args[1]) throw new Error("Add a poster for the movie");
 
-      // Release date is optional: 1900-01-01 means "unknown".
       const m = cleanMovie({ ...(args[0] || {}), date: args[0]?.date || "1900-01-01" });
       if (m.date > releasedLimit()) {
         throw new Error("Only movies that have already released can be added here");
@@ -322,8 +312,6 @@ async function dispatch(action, args, env, ctx, origin) {
       return { id };
     }
 
-    // Anyone can press "I'm excited" once per device. Press again to undo.
-    // Later, when login exists, pass the user id instead of the device id.
     case "toggleExcited": {
       const movieId = String(args[0] || "");
       const voter = String(args[1] || "");
@@ -357,7 +345,6 @@ async function dispatch(action, args, env, ctx, origin) {
       return { excited: !existing, count: total?.n || 0 };
     }
 
-    // Read ratings + written reviews for one released movie.
     case "getReviews": {
       const movieId = String(args[0] || "");
       const movie = await env.DB.prepare(
@@ -367,7 +354,6 @@ async function dispatch(action, args, env, ctx, origin) {
       return reviewData(movieId, String(args[1] || ""), env);
     }
 
-    // One rating (1-10) per device per movie. Rating again updates it.
     case "rateMovie": {
       const movieId = String(args[0] || "");
       const voter = String(args[1] || "");
@@ -386,7 +372,6 @@ async function dispatch(action, args, env, ctx, origin) {
       await env.DB.prepare(
         "INSERT INTO ratings (movie_id,voter,score,comment,name,created) VALUES (?,?,?,?,?,?) " +
         "ON CONFLICT(movie_id,voter) DO UPDATE SET score=excluded.score, " +
-        // Name and comment are locked once given; they can only be filled if they were empty.
         "comment=CASE WHEN ratings.comment<>'' THEN ratings.comment ELSE excluded.comment END, " +
         "name=CASE WHEN ratings.name<>'' THEN ratings.name ELSE excluded.name END, " +
         "created=CASE WHEN ratings.comment='' AND excluded.comment<>'' THEN excluded.created ELSE ratings.created END"
@@ -395,7 +380,6 @@ async function dispatch(action, args, env, ctx, origin) {
       return reviewData(movieId, voter, env);
     }
 
-    // Admin only: remove an inappropriate review.
     case "adminDeleteReview": {
       checkAdmin(args[0], env);
       await env.DB.prepare(
@@ -404,7 +388,6 @@ async function dispatch(action, args, env, ctx, origin) {
       return true;
     }
 
-    // Admin only: fix an inappropriate reviewer name. Rating and comment are never edited.
     case "adminEditReviewName": {
       checkAdmin(args[0], env);
       await env.DB.prepare(
@@ -430,10 +413,6 @@ async function dispatch(action, args, env, ctx, origin) {
       checkAdmin(args[0], env);
       return addMovie(args[1], args[2], "approved", "admin", env);
 
-    // Admin only: weekly series. One poster upload, then one movie row per episode,
-    // titled "<Name> - Episode N". args: pass, movie, posterData, count, dates[], existingId.
-    // dates[] holds one date per episode (the admin can change any of them); without it every
-    // episode is 7 days after the previous one. With existingId, that movie becomes Episode 1.
     case "adminAddSeries": {
       checkAdmin(args[0], env);
 
@@ -502,9 +481,6 @@ async function dispatch(action, args, env, ctx, origin) {
       return true;
     }
 
-    // Used for both "Reject" and "Delete movie".
-    // Only the database record is removed. The poster file stays in
-    // Google Drive and is deleted manually.
     case "remove": {
       checkAdmin(args[0], env);
 
@@ -545,7 +521,6 @@ async function dispatch(action, args, env, ctx, origin) {
         uploaded || current.poster, args[1]
       ).run();
 
-      // Optional: copy this poster and genre to every episode of the same series.
       if (args[4] === true) {
         const hit = /^(.*) - Episode (\d+)$/.exec(m.title);
         if (hit) {
