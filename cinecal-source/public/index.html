@@ -486,19 +486,24 @@ body.in-rev #revBtn:hover{filter:brightness(1.1)}
 @keyframes calPulse{0%{box-shadow:0 0 0 0 rgba(56,189,248,.5)}70%,100%{box-shadow:0 0 0 9px rgba(56,189,248,0)}}
 #soonRow{display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:600;cursor:pointer}#soonRow[hidden]{display:none!important}
 
-/* Group same-day episodes under one poster */
+/* Group same-day episodes under one poster; keep episode and Excited indicators in a shared footer */
 .release-options{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .release-options .wk-check{margin:0;font-size:13px;white-space:nowrap}
-.ep-stack{position:absolute;z-index:4;left:4px;right:4px;bottom:4px;display:flex;flex-wrap:wrap;justify-content:center;gap:3px;pointer-events:none}
-.ep-stack span{display:inline-block;padding:1px 5px;border-radius:5px;background:rgba(9,12,19,.9);border:1px solid rgba(255,210,122,.75);color:#ffd27a;font:700 9px/1.5 Inter,sans-serif;text-shadow:none}
-.movie-tile.grouped:after{inset:48% 0 0}
+.movie-tile.has-meta{display:flex;flex-direction:column}
+.movie-tile.has-meta>.poster{flex:1 1 0;height:auto;min-height:0}
+.movie-tile-meta{position:relative;z-index:5;flex:none;min-height:20px;display:flex;align-items:center;justify-content:center;gap:5px;padding:2px 3px;background:rgba(9,12,19,.96);border-top:1px solid rgba(255,255,255,.10)}
+.movie-tile-meta .ep-badge{position:static;display:inline-flex;align-items:center;justify-content:center;max-width:calc(100% - 2px);padding:1px 5px;border-radius:5px;background:rgba(9,12,19,.95);border:1px solid rgba(255,210,122,.75);color:#ffd27a;font:800 9px/1.35 Inter,sans-serif;white-space:nowrap}
+.movie-tile-meta .movie-tile-exc{position:static;transform:none;display:inline-flex;align-items:center;gap:2px;padding:0 4px;border:0;background:transparent;font-size:10px;line-height:1.4;white-space:nowrap}
+.movie-tile-meta .movie-tile-exc .fire{font-size:11px}
+.movie-tile.has-meta .movie-tile-title{bottom:23px}
+.movie-tile.grouped:after{inset:48% 0 20px}
 .up-episodes{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
 .up-episodes span{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(224,58,82,.15);border:1px solid rgba(224,58,82,.35);color:#ff9aaa}
 .rcard-poster .review-ep-stack{position:absolute;left:6px;right:6px;top:6px;display:flex;flex-wrap:wrap;gap:4px;z-index:3}
 .review-ep-stack button{border:1px solid rgba(255,210,122,.75);border-radius:99px;background:rgba(9,12,19,.9);color:#ffd27a;padding:3px 7px;font-size:10px;font-weight:800}
 .review-ep-stack button:hover{background:var(--a);color:#fff;border-color:var(--a)}
 .review-group-title{font-weight:600;margin-top:8px;line-height:1.3}
-@media(max-width:560px){.ep-stack{left:2px;right:2px;bottom:2px;gap:2px}.ep-stack span{font-size:7px;padding:0 3px}.up-episodes span{font-size:10px}.review-ep-stack{left:4px!important;right:4px!important;top:4px!important}.review-ep-stack button{font-size:9px;padding:2px 5px}}
+@media(max-width:560px){.movie-tile-meta{min-height:16px;gap:2px;padding:1px}.movie-tile-meta .ep-badge{font-size:7px;padding:0 3px}.movie-tile-meta .movie-tile-exc{font-size:8px;padding:0 2px}.movie-tile-meta .movie-tile-exc .fire{font-size:9px}.movie-tile.has-meta .movie-tile-title{bottom:18px}.movie-tile.grouped:after{inset:48% 0 16px}.up-episodes span{font-size:10px}.review-ep-stack{left:4px!important;right:4px!important;top:4px!important}.review-ep-stack button{font-size:9px;padding:2px 5px}}
 
 </style></head><body>
 <div id="splash" role="status" aria-live="polite" aria-label="Loading">
@@ -727,7 +732,7 @@ function render(){
      const displayTitle=hit?hit[1]:m.title;
      c.type="button";c.setAttribute("aria-label","Open "+displayTitle+" release date, "+fmt(m.date));
      i.append(el("b",null,displayTitle),el("div","meta",fmt(m.date)));
-     if(hit&&group.length>1){
+     if(hit){
        const eps=el("div","up-episodes");
        episodeNums.forEach(n=>eps.append(el("span",null,"EP "+n)));
        i.append(eps);
@@ -753,23 +758,27 @@ function render(){
        if(multi)cell.classList.add("multi");
        visible.forEach((group,index)=>{
          const m=group[0],hit=EPRE.exec(m.title),tile=el("div","movie-tile"+(group.length>1?" grouped":"")),p=pe(m);
-         p.title=hit?hit[1]:m.title;tile.title=group.length>1?hit[1]+" — Episodes "+group.map(x=>EPRE.exec(x.title)[2]).join(", "):m.title;
-         tile.append(p);
-         if(group.length>1){
-           const stack=el("div","ep-stack");
-           const episodeNums=group.map(x=>Number(EPRE.exec(x.title)[2])).sort((a,b)=>a-b);
-           const consecutive=episodeNums.every((n,i)=>i===0||n===episodeNums[i-1]+1);
-           const episodeLabel="EP "+(consecutive?episodeNums[0]+"-"+episodeNums[episodeNums.length-1]:episodeNums.join(", "));
-           const badge=el("span",null,episodeLabel);
-           badge.setAttribute("aria-label","Episodes "+episodeNums.join(", "));
-           stack.append(badge);
-           tile.append(stack);
-         }else{
-           const label=el("span","movie-tile-title",m.title);tile.append(label);
-           if(hit){const foot=el("span","ep-foot"),bd=el("span","ep-badge"+(hit[2]==="1"?" first":""),"EP "+hit[2]);bd.setAttribute("aria-label","Episode "+hit[2]);foot.append(bd,label);tile.append(foot)}
-         }
+         const episodeNums=group.map(x=>Number(EPRE.exec(x.title)?.[2])).filter(Boolean).sort((a,b)=>a-b);
          const excited=group.reduce((sum,x)=>sum+(Number(x.excited)||0),0);
-         if(excited>0){const f=el("span","movie-tile-foot");f.append(excBadge("movie-tile-exc",excited));tile.append(f)}
+         const hasMeta=episodeNums.length>0||excited>0;
+         if(hasMeta)tile.classList.add("has-meta");
+         p.title=hit?hit[1]:m.title;tile.title=group.length>1?hit[1]+" — Episodes "+episodeNums.join(", "):m.title;
+         tile.append(p);
+         if(group.length===1){
+           const label=el("span","movie-tile-title",m.title);tile.append(label);
+         }
+         if(hasMeta){
+           const foot=el("span","movie-tile-meta");
+           if(episodeNums.length){
+             const consecutive=episodeNums.every((n,i)=>i===0||n===episodeNums[i-1]+1);
+             const episodeLabel=group.length===1?"EP "+episodeNums[0]:"EP "+(consecutive?episodeNums[0]+"-"+episodeNums[episodeNums.length-1]:episodeNums.join(", "));
+             const badge=el("span","ep-badge",episodeLabel);
+             badge.setAttribute("aria-label","Episodes "+episodeNums.join(", "));
+             foot.append(badge);
+           }
+           if(excited>0)foot.append(excBadge("movie-tile-exc",excited));
+           tile.append(foot);
+         }
          if(groups.length>cap&&index===cap-1)tile.append(el("span","movie-tile-more","+"+(groups.length-(cap-1))));
          t.append(tile);
        });
