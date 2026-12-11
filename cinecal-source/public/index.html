@@ -626,9 +626,7 @@ setTimeout(()=>CineLoader.done(),12000);
   <div class="rel-eps" id="relEps" hidden>
     <div><label for="epCount">Total episodes</label><input type="number" id="epCount" min="1" max="60" value="12" inputmode="numeric"></div>
     <div><label for="epStart">First episode no.</label><input type="number" id="epStart" min="1" max="9999" value="1" inputmode="numeric"></div>
-  </div>
-  <p class="hint" id="relHint" style="margin:6px 0 0"></p></div>
-<div id="epEditBox" hidden><label for="epNo">Episode number (leave empty for a normal movie)</label><input type="number" id="epNo" min="0" max="9999" inputmode="numeric" placeholder="e.g. 3"></div>
+  </div></div>
 <div class="genre-field" id="genreField">
   <label for="gn" id="gnLabel">Genre</label>
   <div class="genre-control">
@@ -883,18 +881,17 @@ function openM(m,date,mode){
   $("#nm").value=m?m.title:"";$("#dt").value=m?(m.date.startsWith("1900-01-01")||isSoon(m.date)?"":m.date):rv?"":date||iso(new Date());$("#dt").max=rv?iso(new Date()):"";
   setSelectedGenres(m&&m.genre||"");$("#err").textContent="";$("#del").hidden=!m;
   {const sr=$("#soonRow"),sc=$("#soon");sr.hidden=true;sc.checked=!!(m&&isSoon(m.date));$("#dt").disabled=sc.checked;
-   const showRel=pass&&!rv;$("#relBox").hidden=!showRel;$("#relRow").querySelectorAll("[data-add]").forEach(b=>b.hidden=!!m);
-   $("#epEditBox").hidden=!(pass&&m&&!rv);$("#epNo").value=m&&m.ep>0?m.ep:"";$("#epCount").value=12;$("#epStart").value=1;setRel(sc.checked?"soon":"")}
+   const showRel=pass&&!rv;$("#relBox").hidden=!showRel;
+   $("#epCount").value=12;$("#epStart").value=m&&m.ep>0?m.ep:1;setRel(sc.checked?"soon":"")}
   $("#nrBox").hidden=!rv;{const dl=$("#dtLabel");if(dl)dl.textContent=rv?"Release date (optional)":"Release date"}{const gl=$("#gnLabel")||document.querySelector("#gpField label");if(gl)gl.textContent=rv?"Genre (optional)":"Genre"}
   if(rv){nrScore=0;buildNr();$("#nrText").value="";try{$("#nrName").value=localStorage.getItem(NAME_KEY)||""}catch(e){$("#nrName").value=""}}
   setP(null,m?purl(m.poster):null);$("#ov").classList.add("open");setTimeout(()=>$("#nm").focus(),30)}
 const closeM=()=>$("#ov").classList.remove("open");
 let relMode="";
-const REL_HINT={"":"No option selected: a normal release on the date above.",soon:"Date not announced yet. It shows under Coming up.",weekly:"One episode every 7 days, starting on the date above.",oneday:"All episodes release on the date above and appear as one poster."};
 function setRel(v){
   relMode=v;$("#soon").checked=v==="soon";$("#dt").disabled=v==="soon";if(v==="soon")$("#dt").value="";
   $("#relRow").querySelectorAll(".rel-opt").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
-  $("#relEps").hidden=!(v==="weekly"||v==="oneday");$("#relHint").textContent=REL_HINT[v]||"";
+  $("#relEps").hidden=!(v==="weekly"||v==="oneday")
 }
 $("#relRow").onclick=e=>{const b=e.target.closest(".rel-opt");if(!b)return;setRel(relMode===b.dataset.v?"":b.dataset.v)};
 let activeDetailDate=null;
@@ -942,18 +939,18 @@ $("#dateOv").addEventListener("click",e=>{if(e.target.id==="dateOv")closeDateDet
 function readP(f){if(!f||!f.type.startsWith("image/"))return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const w=Math.min(360,im.width),h=Math.round(im.height*w/im.width),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);const u=c.toDataURL("image/jpeg",.8);setP(u,u)};im.src=r.result};r.readAsDataURL(f)}
 $("#drop").onclick=()=>$("#file").click();$("#file").onchange=e=>{readP(e.target.files[0]);e.target.value=""};
 $("#save").onclick=async()=>{
-  const m={title:$("#nm").value.trim(),date:$("#dt").value,genre:getSelectedGenres(),ep:editId&&pass?(parseInt($("#epNo").value)||0):0};
+  const m={title:$("#nm").value.trim(),date:$("#dt").value,genre:getSelectedGenres(),ep:editId?((movies.concat(pending).find(x=>x.id===editId)||{}).ep||0):0};
   if(!m.title)return $("#err").textContent="Enter a movie title.";
   if(!pass)$("#soon").checked=false;
   if(pass&&modalMode==="movie"&&$("#soon").checked){const cur=editId&&movies.find(x=>x.id===editId);m.date=cur&&isSoon(cur.date)?cur.date:nextSoonDate()}
   const rv=modalMode==="review"&&!editId,b=$("#save");
-  const series=pass&&modalMode==="movie"&&!editId&&(relMode==="weekly"||relMode==="oneday");
+  const series=pass&&modalMode==="movie"&&(relMode==="weekly"||relMode==="oneday");
   let plan=null;
   if(series){
     if(!m.date)return $("#err").textContent="Choose the first release date.";
     const count=parseInt($("#epCount").value),start=parseInt($("#epStart").value)||1;
     if(!(count>=1&&count<=60))return $("#err").textContent="Total episodes must be between 1 and 60.";
-    plan={mode:relMode,count,start};
+    plan={mode:relMode,count,start};if(editId)m.ep=start;
   }
   if(!m.date&&editId)m.date="1900-01-01";
   if(!m.date&&!rv)return $("#err").textContent="Choose a release date.";
@@ -989,7 +986,7 @@ $("#save").onclick=async()=>{
   }
   b.disabled=true;
   try{
-    if(editId){await api("adminUpdate",pass,editId,m,poster);toast("Movie updated")}
+    if(editId){await api("adminUpdate",pass,editId,m,poster);if(plan&&plan.count>1)await api("adminExpandSeries",pass,editId,plan);toast(plan&&plan.count>1?plan.count+" episodes ready":"Movie updated")}
     else if(rv){done(await call());toast("Review added")}
     else if(plan){await api("adminAddSeries",pass,m,poster,plan);toast(plan.count+(plan.count===1?" episode":" episodes")+" added")}
     else{await api("adminAdd",pass,m,poster);toast("Movie added")}
