@@ -513,8 +513,18 @@
     paintRecent(r, tab, window.innerWidth > 900 ? (RECENT_DESKTOP_ROWS || deskN) : 15, window.innerWidth > 900);
     var up = movies.filter(function (m) { return m.date > today && (tab === "All" || typeOf(m) === tab); })
       .sort(function (a, b) { return a.date.localeCompare(b.date) || a.title.localeCompare(b.title); }).slice(0, 10);
-    reconcile(sideBox(u, "upc", "\uD83D\uDCC5 Upcoming"), up.map(function (m) {
-      return { key: "u" + m.id, sig: m.title + "|" + m.poster + "|" + m.date, build: function () { var b = row(m, true); b.classList.add("rec2"); return b; } };
+    var upGroups = typeof groupEpisodeMovies === "function" ? groupEpisodeMovies(up) : up.map(function(m){return {key:m.id,items:[m],first:m,title:m.title,poster:m.poster,date:m.date};});
+    reconcile(sideBox(u, "upc", "\uD83D\uDCC5 Upcoming"), upGroups.map(function (g) {
+      var m = g.first || g.items[0], display = Object.assign({}, m, { title: g.title || m.title, poster: g.poster || m.poster });
+      return { key: "u" + g.key, sig: display.title + "|" + display.poster + "|" + display.date + "|" + g.items.length, build: function () {
+        var b = row(display, true); b.classList.add("rec2");
+        if (g.items.length > 1 || g.items.some(function(x){return x.episodeNumber;})) {
+          var chips = el("div", "episode-chips");
+          g.items.forEach(function(ep){if(!ep.episodeNumber)return;var chip=el("button","episode-chip","EP "+ep.episodeNumber);chip.type="button";chip.onclick=function(e){e.stopPropagation();openReview(ep.id)};chips.append(chip)});
+          b.append(chips);
+        }
+        return b;
+      } };
     }), "Nothing upcoming here yet");
   }
   function paintSides() {
@@ -618,7 +628,8 @@
     var fk = tab + "|" + gen + "|" + q;
     if (fk !== lastFk) { lastFk = fk; page = 1; }
 
-    var sorted = list.slice().sort(function (a, b) { return a.title.localeCompare(b.title); });
+    var sorted = (typeof groupEpisodeMovies === "function" ? groupEpisodeMovies(list) : list.slice().map(function(m){return {items:[m],first:m,title:m.title,poster:m.poster};}))
+      .sort(function (a, b) { return a.title.localeCompare(b.title); });
     var per = cols() * (window.innerWidth <= 560 ? 4 : 3);
     var pages = Math.max(1, Math.ceil(sorted.length / per));
     if (page > pages) page = pages;
