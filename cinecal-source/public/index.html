@@ -923,7 +923,7 @@ function openDateDetails(dateString){
     }else{
       const list=el("div","ep-list");
       g.forEach(e=>{
-        const r=el("div","ep-row");r.append(el("span","ep-badge","EP "+e.ep));
+        const r=el("div","ep-row");r.append(el("span","ep-badge","EP "+e.ep+"/"+g.length));
         if(!rel){const on=myExc.has(e.id),b=el("button","btn sm exc-btn"+(on?" on":""));b.append(fire(),el("span",null,String(e.excited||0)));b.setAttribute("aria-label","EP "+e.ep+(on?": remove excited. ":": mark excited. ")+(e.excited||0)+" excited");b.type="button";b.onclick=()=>toggleExcited(e,b);r.append(b)}
         else{const rb=el("button","btn sm exc-btn","\u2605 Review");rb.type="button";rb.setAttribute("aria-label","Rate and review episode "+e.ep);rb.onclick=()=>{closeDateDetails();setView("reviews");openReview(e.id)};r.append(rb)}
         if(pass){const ed=el("button","btn sm","Edit");ed.type="button";ed.onclick=()=>{closeDateDetails();openM(e)};r.append(ed)}
