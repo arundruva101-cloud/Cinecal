@@ -763,7 +763,7 @@ async function toggleExcitedGroup(g,btn){
 }
 function epChips(eps,cls){const w=el("div","ep-chips"+(cls?" "+cls:""));eps.forEach(n=>w.append(el("span","ep-chip","EP "+n)));return w}
 function tileFoot(g,ghost){
-  const eps=g.filter(x=>x.ep>0).map(x=>x.ep),exc=g.reduce((n,x)=>n+(x.excited||0),0),f=el("div","tile-foot"+(ghost?" ghost":""));
+  const eps=g.filter(x=>x.ep>0).map(x=>x.ep),exc=g.reduce((n,x)=>Math.max(n,x.excited||0),0),f=el("div","tile-foot"+(ghost?" ghost":""));
   if(ghost){f.setAttribute("aria-hidden","true");f.append(el("span","ep-badge","EP"),el("span","tile-exc","0"));return f}
   if(eps.length){const b=el("span","ep-badge");b.append(el("span","ep-p","EP "),document.createTextNode(epText(eps)));b.title="Episodes: "+epText(eps);f.append(b)}
   if(exc>0){const x=el("span","tile-exc");x.title=exc+" excited";x.append(fire(),el("span",null,String(exc)));f.append(x)}
@@ -787,7 +787,7 @@ function render(){
   const lb=$("#list");lb.replaceChildren();const today=iso(new Date());
   const up=movies.filter(m=>m.date>=today).sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title)||(a.ep||0)-(b.ep||0));
   if(!up.length){const e=el("div","empty");e.append(el("strong",null,"Nothing scheduled"),document.createTextNode(pass?"Add a movie or approve a suggestion.":"Suggest a movie and it will appear once approved."));lb.append(e)}
-  groupBy(up,true).forEach(g=>{const m=g[0],w=el("div","up-item"+(g[0].ep>0?" is-series":"")),c=el("button","card"),i=el("div"),[t,s]=cd(m.date),total=g.reduce((n,x)=>n+(x.excited||0),0),eps=g.filter(x=>x.ep>0).map(x=>x.ep);
+  groupBy(up,true).forEach(g=>{const m=g[0],w=el("div","up-item"+(g[0].ep>0?" is-series":"")),c=el("button","card"),i=el("div"),[t,s]=cd(m.date),total=g.reduce((n,x)=>Math.max(n,x.excited||0),0),eps=g.filter(x=>x.ep>0).map(x=>x.ep);
     c.type="button";c.setAttribute("aria-label","Open "+m.title+(eps.length?" episodes "+epText(eps):"")+" release date, "+fmt(m.date));
     i.append(el("b",null,m.title),el("div","meta",fmt(m.date)));if(m.genre)i.append(el("div","meta",m.genre));i.append(el("span","tag"+(s?" soon":""),t));
     if(eps.length)i.append(epChips(eps));
@@ -928,6 +928,15 @@ function openDateDetails(dateString){
         const bd=el("span","ep-badge","EP "+epText(g.map(x=>x.ep)).replace("\u2013","-"));bd.title=g.length+(g.length===1?" episode":" episodes")+" released";r.append(bd);
         const rb=el("button","btn sm exc-btn","\u2605 Review");rb.type="button";rb.setAttribute("aria-label","Rate and review "+m.title+", episodes "+epText(g.map(x=>x.ep)));
         rb.onclick=()=>{closeDateDetails();setView("reviews");openReview(last.id)};r.append(rb);list.append(r);
+        if(pass){const ar=el("div","ep-row");g.forEach(e=>{const ed=el("button","btn sm","Edit EP "+e.ep);ed.type="button";ed.onclick=()=>{closeDateDetails();openM(e)};ar.append(ed)});list.append(ar)}
+        info.append(list);card.append(info);box.append(card);return;
+      }
+      {
+        /* upcoming: ONE row for the whole group: "EP 1-2" + a single fire button that marks every episode of this day at once */
+        const r=el("div","ep-row"),cnt=g.reduce((n,x)=>Math.max(n,x.excited||0),0),on=g.every(x=>myExc.has(x.id)),txt=epText(g.map(x=>x.ep)).replace("\u2013","-");
+        r.append(el("span","ep-badge","EP "+txt));
+        const b=el("button","btn sm exc-btn"+(on?" on":""));b.append(fire(),el("span",null,String(cnt)));b.type="button";
+        b.setAttribute("aria-label","Episodes "+txt+(on?": remove excited. ":": mark excited. ")+cnt+" excited");b.onclick=()=>toggleExcitedGroup(g,b);r.append(b);list.append(r);
         if(pass){const ar=el("div","ep-row");g.forEach(e=>{const ed=el("button","btn sm","Edit EP "+e.ep);ed.type="button";ed.onclick=()=>{closeDateDetails();openM(e)};ar.append(ed)});list.append(ar)}
         info.append(list);card.append(info);box.append(card);return;
       }
